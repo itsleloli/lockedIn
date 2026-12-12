@@ -577,6 +577,7 @@ export function view(app) {
   if (!app.state.setup.done) return html`${setup(app)}${toast(app)}`;
   const view_ = { today: todayView, plan: planView, profile: profileView, learn: learnView }[app.ui.tab] || todayView;
   return html`<div class="shell"><aside class="side">${brand()}
-    <nav>${TABS.map((k) => html`<button type="button" class="nav ${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${icon(k)}<span>${t('tab.' + k)}</span></button>`)}</nav>
+    <nav>${TABS.map((k) => html`<button type="button" class="nav ${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${icon(k)}<span>${t('tab.' + k)}</span></button>${k === 'plan' && app.ui.tab === 'plan' ? html`<div class="subnav">${[['posts', 'plan.posts'], ['comment', 'plan.comment']].map(([val, key]) =>
+      html`<button type="button" class="${app.ui.planView === val ? 'on' : ''}" aria-current="${app.ui.planView === val ? 'page' : 'false'}" data-act="set" data-path="ui.planView" data-val="${val}">${t(key)}</button>`)}</div>` : ''}`)}</nav>
     <div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>${view_(app)}</div>${toast(app)}`;
 }

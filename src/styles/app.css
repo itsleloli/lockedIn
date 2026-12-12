@@ -56,6 +56,11 @@ a:hover { text-decoration: underline; }
 .side nav, .steplist { display: flex; flex-direction: column; gap: 4px; list-style: none; padding: 0; }
 .nav, .steplist li { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border: 0; background: none; border-radius: 10px; text-align: left; color: var(--t2); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
 .nav:hover { background: var(--track); color: var(--t1); }
+/* The two things you can write, listed under Write while that tab is open. */
+.subnav { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 6px 21px; padding-left: 14px; border-left: 1px solid var(--hair); }
+.subnav button { height: 32px; padding: 0 12px; border: 0; background: none; border-radius: 8px; text-align: left; font-size: 14px; color: var(--t2); transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+.subnav button:hover { background: var(--track); color: var(--t1); }
+.subnav button.on { color: var(--accent); font-weight: 500; }
 .nav.on, .steplist li.on { background: var(--card); color: var(--t1); font-weight: 500; box-shadow: 0 0 0 1px var(--hair); }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .side-foot p { padding: 0 8px; font-size: 13px; color: var(--t3); }
@@ -375,6 +380,7 @@ button.c-num:hover { background: var(--raised); }
   .side { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px; }
   .brand { margin: 0; }
   .side nav { flex-direction: row; }
+  .subnav { display: none; }
   .side-foot { margin: 0 0 0 auto; }
   .side-foot p { display: none; }
   .content, .content.flush, .pane { overflow: visible; }
