@@ -102,7 +102,7 @@ function chart(app) {
       <circle class="goal-dot" cx="100%" cy="${Y(g.target)}" r="4"/><text class="goal" x="100%" y="${Y(g.target)}" dx="-12" dy="-8" text-anchor="end">${t('dash.goal', { n: g.target })}</text>
       ${a.slice(1).map((p, i) => html`<line class="al" x1="${X(a[i].x)}" y1="${Y(a[i].y)}" x2="${X(p.x)}" y2="${Y(p.y)}"/>`)}
       ${a.slice(0, -1).map((p) => html`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="3"/>`)}
-      <circle class="last" cx="${X(last.x)}" cy="${Y(last.y)}" r="6"/><text class="val" x="${X(last.x)}" y="${Y(last.y)}" dy="-14" text-anchor="${fx(last.x) < 4 ? 'start' : fx(last.x) > 92 ? 'end' : 'middle'}">${last.y}</text>
+      <circle class="halo" cx="${X(last.x)}" cy="${Y(last.y)}" r="12"/><circle class="last" cx="${X(last.x)}" cy="${Y(last.y)}" r="6"/><text class="val" x="${X(last.x)}" y="${Y(last.y)}" dy="-20" text-anchor="${fx(last.x) < 4 ? 'start' : fx(last.x) > 92 ? 'end' : 'middle'}">${last.y}</text>
     </svg></div>
     <div class="ch-x"><span style="left:0">${pretty(g.startDate, lang)}</span>${months.map(([f, d]) => html`<span style="left:${(f * 100).toFixed(2)}%">${pretty(d, lang)}</span>`)}<span style="left:100%">${pretty(g.date, lang)}</span></div>
   </div>`;
@@ -110,7 +110,7 @@ function chart(app) {
 
 // The profile score as one thick ring with the number inside.
 function ring(total, size) {
-  const r = (size - 12) / 2, len = 2 * Math.PI * r;
+  const r = (size - 10) / 2, len = 2 * Math.PI * r;
   return html`<div class="ring" style="width:${size}px;height:${size}px" role="img" aria-label="${t('score.aria', { n: total })}"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle class="rt" cx="${size / 2}" cy="${size / 2}" r="${r}"/><circle class="rv" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-dasharray="${(len * Math.min(100, total) / 100).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/></svg><div class="n"><b>${total}</b><span>${t('score.of100')}</span></div></div>`;
 }
 
@@ -165,12 +165,7 @@ export function feedbackText(app) {
 
 // ---------- shared building blocks ----------
 
-// Five bars for the five weekdays. A bar fills when that day's task is done, so the mark is this week's log.
-function brand(app) {
-  const mon = monday(app.date);
-  const any = [0, 1, 2, 3, 4].some((i) => app.state.log[addDays(mon, i)]);
-  return html`<div class="brand"><svg viewBox="0 0 24 20" width="24" height="20" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => html`<rect class="${app.state.log[addDays(mon, i)] || (!any && i === 0) ? 'on' : ''}" x="${i * 5}" y="0" width="3" height="20" rx="1.5"/>`)}</svg><span>LockedIn</span></div>`;
-}
+const brand = () => raw('<div class="brand">LockedIn</div>');
 
 // A screen: a large title, then content that fills the window. The window itself never scrolls.
 function screen(title, sub, tools, body, cls = '') {
@@ -322,14 +317,14 @@ function setup(app) {
       <div class="stack"><h3>${t('setup.rules')}</h3><ul class="plain"><li>${t('setup.rule1')}</li><li>${t('setup.rule2')}</li><li>${t('setup.rule3')}</li></ul></div></div>`,
   ][step]();
   if (!s.setup.seen) return html`<div class="shell setup">
-    <aside class="side">${brand(app)}<div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>
+    <aside class="side">${brand()}<div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>
     <section class="screen"><div class="content pad welcome"><article class="lesson">
       <header><h2>${t('welcome.title')}</h2><p class="lead">${t('welcome.lead')}</p></header>
       <section><h4>${t('welcome.how')}</h4><ol class="points">${[1, 2, 3].map((i) => html`<li><strong>${t(`welcome.${i}.lead`)}</strong><span>${t(`welcome.${i}.rest`)}</span></li>`)}</ol></section>
       <section><h4>${t('welcome.need')}</h4><p>${t('welcome.needBody')}</p><p class="muted">${t('setup.private')} ${t('welcome.backup')}</p></section>
       <div><button type="button" class="btn primary big" data-act="begin">${t('welcome.start')}</button></div></article></div></section></div>`;
   return html`<div class="shell setup">
-    <aside class="side">${brand(app)}
+    <aside class="side">${brand()}
       <ol class="steplist">${[0, 1, 2, 3, 4].map((i) => html`<li class="${i === step ? 'on' : i < step ? 'past' : ''}"><span class="num">${i < step ? icon('check') : i + 1}</span>${t(`setup.${i}.title`)}</li>`)}</ol>
       <div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>
     <section class="screen"><header class="toolbar"><div class="titles"><h1>${t(`setup.${step}.title`)}</h1><span class="sub">${t(`setup.${step}.lead`)}</span></div></header>
@@ -423,43 +418,38 @@ function todayView(app) {
   while (taskFor(nextDay) === 'rest') nextDay = addDays(nextDay, 1);
   const next = html`<p class="lbl">${t('today.nextUp', { day: pretty(nextDay, lang, { weekday: 'long' }) })} ${t('task.' + taskFor(nextDay) + '.title')}</p>`;
   const weekday = pretty(app.date, lang, { weekday: 'long' });
+  const arrow = raw('<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>');
   const todayCard = task === 'rest'
-    ? html`<section class="card c-today"><div><p class="lbl">${weekday}</p><h2>${t('task.rest.title')}</h2>${next}</div></section>`
+    ? html`<section class="cell c-today"><p class="lbl">${weekday}</p><div class="task"><h2>${t('task.rest.title')}</h2><div class="go">${next}</div></div></section>`
     : done
-      ? html`<section class="card c-today"><div><p class="lbl">${weekday}</p><h2>${icon('check', 'ok')}${t('today.doneTitle')}</h2>${next}</div></section>`
-      : html`<section class="card c-today"><div><p class="lbl">${weekday}, ${t('today.minutes')}</p><h2>${t('task.' + task + '.title')}</h2><p class="lbl">${t('dash.dayOf', { n: days.indexOf(app.date) + 1 })}</p></div>
-          <button type="button" class="btn primary big" data-act="set" data-path="ui.todayView" data-val="task">${t('dash.start')}</button></section>`;
+      ? html`<section class="cell c-today"><p class="lbl">${weekday}</p><div class="task"><h2>${t('today.doneTitle')}</h2><div class="go">${next}</div></div></section>`
+      : html`<section class="cell c-today"><p class="lbl">${weekday}, ${t('today.minutes')}</p><div class="task"><h2>${t('task.' + task + '.title')}</h2>
+          <div class="go"><button type="button" class="btn primary big" data-act="set" data-path="ui.todayView" data-val="task">${t('dash.start')}${arrow}</button><span class="lbl">${t('dash.dayOf', { n: days.indexOf(app.date) + 1 })}</span></div></div></section>`;
   // A week in, and every week after: the only copy of this data is this browser.
   const since = (d) => (d ? daysBetween(d, app.date) : Infinity);
   const backupDue = since(s.baseline?.date) >= 5 && since(s.lastExport) >= 7 && since(s.baseline?.date) !== Infinity;
   const slot = slotFor(s.posts, app.date);
   const st = slot ? postStatus(slot) : '';
   const latest = (k) => s.counts.filter((c) => c[k] !== null).sort((a, b) => a.week.localeCompare(b.week)).pop()?.[k];
-  const stat = (label, value) => html`<button type="button" class="card" data-act="set" data-path="ui.todayView" data-val="numbers"><span class="lbl">${label}</span><span class="fig">${value ?? '–'}</span></button>`;
+  const stat = (label, value) => html`<button type="button" class="cell c-num c-stat" data-act="set" data-path="ui.todayView" data-val="numbers"><span class="lbl">${label}</span><span class="fig">${value ?? '–'}</span></button>`;
   const waiting = Object.values(s.toPaste).filter(Boolean).length;
   const gainMax = Math.max(1, ...res.fixes.map((p) => p.max - p.points));
-  return screen(pretty(app.date, lang, { weekday: 'long', day: 'numeric', month: 'long' }), '', html`<div class="streak"><span class="fig">${n}</span><span class="unit">${t(n === 1 ? 'dash.streak1' : 'dash.streakN')}</span></div>`, html`<div class="dash">
-    <div class="col">
-      ${backupDue ? html`<section class="card banner"><span>${t(s.lastExport ? 'backup.old' : 'backup.none')}</span><button type="button" class="btn" data-act="export">${t('data.export')}</button></section>` : ''}
-      ${todayCard}
-      <section class="card c-chart"><div class="ch-head"><div><p class="lbl">${t('stat.connections')}</p><div class="ch-fig"><span class="big">${pr.latest ?? '–'}</span><span class="muted">${pr.delta ? t('stat.delta', { n: (pr.delta > 0 ? '+' : '') + pr.delta }) : t('stat.noCount')}</span></div></div>
-        <div class="ch-meta"><div class="key"><span><i class="p"></i>${t('chart.plan')}</span><span><i></i>${t('dash.actual')}</span></div>
-          <span class="${pr.overdue ? 'warn' : ''}">${pr.reached ? t('chart.reached') : pr.overdue ? t('chart.overdue') : pr.pace ? t('dash.pace', { n: pr.pace }) : ''}</span></div></div>
-        ${chart(app)}</section>
-      <div class="low">
-        ${slot ? html`<button type="button" class="card" data-act="openPost" data-arg="${slot.id}"><span class="lbl">${t('dash.post')}</span><span class="post-title">${slot.idea || slot.topic || t('post.untitled')}</span><span class="dotline ${st}"><i></i>${t('status.' + st)}</span></button>` : html`<div class="card"><span class="lbl">${t('dash.post')}</span><span class="muted">${t('post.untitled')}</span></div>`}
-        ${stat(t('num.views'), latest('views'))}${stat(t('num.impressions'), latest('impressions'))}
-        ${waiting ? html`<button type="button" class="card" data-act="tab" data-arg="profile"><span class="lbl">${t('paste.title')}</span><span class="fig">${waiting}<span class="unit">${t(waiting === 1 ? 'dash.texts1' : 'dash.textsN')}</span></span></button>`
-          : html`<div class="card"><span class="lbl">${t('dash.published')}</span><span class="fig">${s.posts.filter((p) => p.status === 'posted').length}</span></div>`}
-      </div>
-    </div>
-    <div class="col">
-      <section class="card c-week"><div class="top"><h3 class="lbl">${t('rail.week')}</h3><span class="lbl">${t('dash.doneOf', { n: doneCount })}</span></div>
-        <div class="bars">${days.map((d, i) => html`<div class="bar ${s.log[d] ? 'done' : ''} ${d === app.date ? 'now' : ''}"><div class="track"></div><span class="day">${pretty(d, lang, { weekday: 'short' })}</span><span class="what">${t('task.' + WEEK[i + 1] + '.short')}</span></div>`)}</div></section>
-      <button type="button" class="card c-score" data-act="tab" data-arg="profile">${ring(res.total, 120)}<div><p class="t">${t('stat.score')}</p>
-        ${s.baseline && s.baseline.score !== res.total ? html`<p>${t('dash.was', { n: s.baseline.score })}</p>` : ''}<p>${res.fixes.length ? t('stat.fixes', { n: res.fixes.length }) : t('stat.noFixes')}</p></div></button>
-      ${res.fixes.length ? html`<section class="card c-fixes"><h3>${t('dash.fixes')}</h3><div class="fixlist">${res.fixes.slice(0, 5).map((part) => html`<button type="button" class="fixrow" data-act="openFix" data-arg="${part.id}"><span class="name">${t('part.' + part.id)}</span><span class="fbar"><i style="width:${Math.round(((part.max - part.points) / gainMax) * 100)}%"></i></span><span class="gain">+${part.max - part.points}</span></button>`)}</div></section>` : ''}
-    </div>
+  return screen(pretty(app.date, lang, { weekday: 'long', day: 'numeric', month: 'long' }), '', html`<div class="streak"><span class="fig">${n}</span><span class="muted">${t(n === 1 ? 'dash.streak1' : 'dash.streakN')}</span></div>`, html`<div class="dash ${backupDue ? 'has-banner' : ''}">
+    ${backupDue ? html`<section class="cell banner"><span>${t(s.lastExport ? 'backup.old' : 'backup.none')}</span><button type="button" class="btn" data-act="export">${t('data.export')}</button></section>` : ''}
+    ${todayCard}
+    <section class="cell c-week"><div class="head"><h3 class="lbl">${t('rail.week')}</h3><span class="lbl">${t('dash.doneOf', { n: doneCount })}</span></div>
+      <ol class="days">${days.map((d, i) => html`<li class="${s.log[d] ? 'done' : ''} ${d === app.date ? 'now' : ''}"><span class="d">${pretty(d, lang, { weekday: 'short' })}</span><span class="w">${t('task.' + WEEK[i + 1] + '.short')}</span><span class="state">${s.log[d] ? icon('check') : d === app.date ? t('tab.today') : ''}</span></li>`)}</ol></section>
+    <section class="cell c-chart"><div class="ch-head"><div><p class="lbl">${t('stat.connections')}</p><div class="ch-fig"><span class="big">${pr.latest ?? '–'}</span><span class="${pr.delta > 0 ? 'delta' : 'muted'}">${pr.delta ? t('stat.delta', { n: (pr.delta > 0 ? '+' : '') + pr.delta }) : t('stat.noCount')}</span></div></div>
+      <div class="ch-meta"><div class="key"><span><i class="p"></i>${t('chart.plan')}</span><span><i></i>${t('dash.actual')}</span></div>
+        <span class="${pr.overdue ? 'warn' : ''}">${pr.reached ? t('chart.reached') : pr.overdue ? t('chart.overdue') : pr.pace ? t('dash.pace', { n: pr.pace }) : ''}</span></div></div>
+      ${chart(app)}</section>
+    <section class="cell c-score"><button type="button" class="score-top" data-act="tab" data-arg="profile">${ring(res.total, 120)}<div><p class="t">${t('stat.score')}</p>
+      ${s.baseline && s.baseline.score !== res.total ? html`<p>${t('dash.was', { n: s.baseline.score })}</p>` : ''}<p>${res.fixes.length ? t('stat.fixes', { n: res.fixes.length }) : t('stat.noFixes')}</p></div></button>
+      ${res.fixes.length ? html`<div class="fixes"><h3 class="lbl">${t('dash.fixes')}</h3><div class="fixlist">${res.fixes.slice(0, 5).map((part) => html`<button type="button" class="fixrow" data-act="openFix" data-arg="${part.id}"><span class="name">${t('part.' + part.id)}</span><span class="fbar"><i style="width:${Math.round(((part.max - part.points) / gainMax) * 100)}%"></i></span><span class="gain">+${part.max - part.points}</span></button>`)}</div></div>` : ''}</section>
+    ${slot ? html`<button type="button" class="cell c-num c-post" data-act="openPost" data-arg="${slot.id}"><span class="lbl">${t('dash.post')}</span><span class="post-title">${slot.idea || slot.topic || t('post.untitled')}</span><span class="dotline ${st}"><i></i>${t('status.' + st)}</span></button>` : html`<div class="cell c-num c-post"><span class="lbl">${t('dash.post')}</span><span class="muted">${t('post.untitled')}</span></div>`}
+    ${stat(t('num.views'), latest('views'))}${stat(t('num.impressions'), latest('impressions'))}
+    ${waiting ? html`<button type="button" class="cell c-num c-stat" data-act="tab" data-arg="profile"><span class="lbl">${t('paste.title')}</span><span class="fig">${waiting}<span class="unit">${t(waiting === 1 ? 'dash.texts1' : 'dash.textsN')}</span></span></button>`
+      : html`<div class="cell c-num c-stat"><span class="lbl">${t('dash.published')}</span><span class="fig">${s.posts.filter((p) => p.status === 'posted').length}</span></div>`}
   </div>`, 'flush');
 }
 
@@ -546,7 +536,7 @@ function toast(app) {
 export function view(app) {
   if (!app.state.setup.done) return html`${setup(app)}${toast(app)}`;
   const view_ = { today: todayView, plan: planView, profile: profileView, learn: learnView }[app.ui.tab] || todayView;
-  return html`<div class="shell"><aside class="side">${brand(app)}
+  return html`<div class="shell"><aside class="side">${brand()}
     <nav>${TABS.map((k) => html`<button type="button" class="nav ${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${icon(k)}<span>${t('tab.' + k)}</span></button>`)}</nav>
     <div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>${view_(app)}</div>${toast(app)}`;
 }

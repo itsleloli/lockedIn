@@ -84,3 +84,10 @@ Direction: a training log. Grey surfaces, white cards, system type on a 4px grid
 - The five bars in the wordmark fill as this week's days are done.
 - Plan, Profile, Learn and setup use the same cards, controls and type scale.
 - unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, was the method used.
+
+## Design round 5: teal ruled sheet (taste skill preview, approved 2026-12-12)
+
+- Each screen is one sheet divided by hairlines, not cards on grey. Today's task is the largest thing on the dashboard.
+- One colour, teal: Start, done days, the actual line, the score ring, the selected row. Blue is gone.
+- Font: Outfit (OFL-1.1), from the `@fontsource-variable/outfit` package.
+- The week is a five-row checklist. The five-bar logo is gone; the wordmark is the name. The padlock stays as the favicon.
