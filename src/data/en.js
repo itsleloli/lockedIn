@@ -332,4 +332,7 @@ export default {
   'dash.texts1': 'text changed',
   'dash.textsN': 'texts changed',
   'dash.published': 'Posts published',
+  'dash.update': 'Update count',
+  'dash.save': 'Save',
+  'dash.countLabel': 'Your connections now',
 };

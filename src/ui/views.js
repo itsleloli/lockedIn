@@ -76,7 +76,9 @@ function chart(app) {
   const g = app.state.goal;
   const c = chartSeries(g, app.state.counts);
   if (!c) return html`<p class="muted small">${t('chart.empty')}</p>`;
-  const step = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000].find((n) => (c.top - c.bottom) / n <= 4) || 10000;
+  // About four gridlines, on round numbers, whatever the size of the count.
+  const rough = Math.max(1, (c.top - c.bottom) / 4), mag = 10 ** Math.floor(Math.log10(rough));
+  const step = Math.ceil([1, 2, 2.5, 5, 10].map((k) => k * mag).find((n) => n >= rough));
   const lo = Math.floor(c.bottom / step) * step, hi = Math.max(lo + step, Math.ceil(c.top / step) * step);
   const fx = (v) => Math.min(1, v) * 100, fy = (v) => (1 - (v - lo) / (hi - lo)) * 100;
   const X = (v) => fx(v).toFixed(2) + '%', Y = (v) => fy(v).toFixed(2) + '%';
@@ -434,12 +436,16 @@ function todayView(app) {
   const stat = (label, value) => html`<button type="button" class="cell c-num c-stat" data-act="set" data-path="ui.todayView" data-val="numbers"><span class="lbl">${label}</span><span class="fig">${value ?? '–'}</span></button>`;
   const waiting = Object.values(s.toPaste).filter(Boolean).length;
   const gainMax = Math.max(1, ...res.fixes.map((p) => p.max - p.points));
+  const ci = s.counts.findIndex((c) => c.week === mon);
   return screen(pretty(app.date, lang, { weekday: 'long', day: 'numeric', month: 'long' }), '', html`<div class="streak"><span class="fig">${n}</span><span class="muted">${t(n === 1 ? 'dash.streak1' : 'dash.streakN')}</span></div>`, html`<div class="dash ${backupDue ? 'has-banner' : ''}">
     ${backupDue ? html`<section class="cell banner"><span>${t(s.lastExport ? 'backup.old' : 'backup.none')}</span><button type="button" class="btn" data-act="export">${t('data.export')}</button></section>` : ''}
     ${todayCard}
     <section class="cell c-week"><div class="head"><h3 class="lbl">${t('rail.week')}</h3><span class="lbl">${t('dash.doneOf', { n: doneCount })}</span></div>
       <ol class="days">${days.map((d, i) => html`<li class="${s.log[d] ? 'done' : ''} ${d === app.date ? 'now' : ''}"><span class="d">${pretty(d, lang, { weekday: 'short' })}</span><span class="w">${t('task.' + WEEK[i + 1] + '.short')}</span><span class="state">${s.log[d] ? icon('check') : d === app.date ? t('tab.today') : ''}</span></li>`)}</ol></section>
-    <section class="cell c-chart"><div class="ch-head"><div><p class="lbl">${t('stat.connections')}</p><div class="ch-fig"><span class="big">${pr.latest ?? '–'}</span><span class="${pr.delta > 0 ? 'delta' : 'muted'}">${pr.delta ? t('stat.delta', { n: (pr.delta > 0 ? '+' : '') + pr.delta }) : t('stat.noCount')}</span></div></div>
+    <section class="cell c-chart"><div class="ch-head"><div><p class="lbl">${t('stat.connections')}</p><div class="ch-fig"><span class="big">${pr.latest ?? '–'}</span><span class="${pr.delta > 0 ? 'delta' : 'muted'}">${pr.delta ? t('stat.delta', { n: (pr.delta > 0 ? '+' : '') + pr.delta }) : t('stat.noCount')}</span></div>
+      ${app.ui.countEdit && ci !== -1
+        ? html`<div class="quick"><input type="text" inputmode="numeric" data-bind="counts.${ci}.connections" data-kind="num" data-focus value="${s.counts[ci].connections ?? ''}" placeholder="${pr.latest ?? ''}" aria-label="${t('dash.countLabel')}"><button type="button" class="btn primary" data-act="set" data-path="ui.countEdit" data-val="">${t('dash.save')}</button></div>`
+        : html`<button type="button" class="link quiet update" data-act="set" data-path="ui.countEdit" data-val="1">${t('dash.update')}</button>`}</div>
       <div class="ch-meta"><div class="key"><span><i class="p"></i>${t('chart.plan')}</span><span><i></i>${t('dash.actual')}</span></div>
         <span class="${pr.overdue ? 'warn' : ''}">${pr.reached ? t('chart.reached') : pr.overdue ? t('chart.overdue') : pr.pace ? t('dash.pace', { n: pr.pace }) : ''}</span></div></div>
       ${chart(app)}</section>

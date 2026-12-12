@@ -228,6 +228,9 @@ details[open] > summary::before { transform: rotate(45deg); }
 .c-chart { grid-column: span 8; display: flex; flex-direction: column; gap: 16px; padding: 24px 28px 20px; }
 .ch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .ch-fig { display: flex; align-items: baseline; gap: 12px; margin-top: 8px; }
+.quick { display: flex; gap: 8px; margin-top: 8px; }
+.quick input { width: 112px; height: 36px; }
+.update { margin-top: 8px; text-decoration: underline; text-underline-offset: 4px; }
 .big { font-size: 56px; line-height: 56px; font-weight: 400; letter-spacing: -0.03em; }
 .delta { color: var(--accent); font-weight: 500; }
 .ch-meta { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; font-size: 14px; line-height: 20px; color: var(--t2); }

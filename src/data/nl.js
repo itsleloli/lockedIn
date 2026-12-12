@@ -332,4 +332,7 @@ export default {
   'dash.texts1': 'tekst aangepast',
   'dash.textsN': 'teksten aangepast',
   'dash.published': 'Posts geplaatst',
+  'dash.update': 'Aantal bijwerken',
+  'dash.save': 'Opslaan',
+  'dash.countLabel': 'Je connecties nu',
 };

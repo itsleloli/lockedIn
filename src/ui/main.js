@@ -18,7 +18,7 @@ export const app = {
   ui: {
     tab: 'today', planView: 'posts', profileView: 'score', postId: null, fix: null, learn: null, editProfile: false,
     importText: '', importResult: null, suggestion: {}, comment: { post: '', relation: 'stranger', note: '', draft: '' },
-    todayView: 'dash', tool: {}, feedback: '', confirmReset: false, toast: null,
+    todayView: 'dash', countEdit: '', tool: {}, feedback: '', confirmReset: false, toast: null,
   },
   date: today(),
 };
@@ -66,6 +66,10 @@ export function render() {
       el.focus({ preventScroll: true });
       if (pos) { try { el.setSelectionRange(pos[0], pos[1]); } catch { /* not a text field */ } }
     }
+  } else {
+    // A quick field opens ready to be typed over.
+    const quick = root.querySelector('[data-focus]');
+    if (quick) { quick.focus({ preventScroll: true }); quick.select(); }
   }
 }
 
@@ -122,6 +126,8 @@ root.addEventListener('toggle', (e) => { if (e.target.dataset?.fold) app.ui[e.ta
 
 // A pending refresh must not move things between pressing and releasing the mouse,
 // so it waits for the release instead of being dropped.
+// Enter in a quick field presses the button next to it.
+root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.('.quick input')) { bindField(e.target); e.target.closest('.quick').querySelector('button').click(); } });
 root.addEventListener('pointerdown', () => clearTimeout(liveTimer));
 window.addEventListener('pointerup', queueLive);
 
@@ -141,7 +147,7 @@ function snapshot() {
 }
 
 const actions = {
-  tab(_, arg) { app.ui.tab = arg; app.ui.todayView = 'dash'; },
+  tab(_, arg) { app.ui.tab = arg; app.ui.todayView = 'dash'; app.ui.countEdit = ''; },
   set(el) {
     const [obj, path] = scope(el.dataset.path);
     put(obj, path, el.dataset.val);
