@@ -1,6 +1,6 @@
 // Elke zin op het scherm, in het Nederlands. en.js heeft dezelfde keys in het Engels.
 export default {
-  'tab.today': 'Vandaag', 'tab.plan': 'Plan', 'tab.profile': 'Profiel', 'tab.learn': 'Leren',
+  'tab.today': 'Vandaag', 'tab.plan': 'Schrijven', 'tab.profile': 'Profiel', 'tab.learn': 'Leren',
 
   // setup
   'setup.step': 'Stap {n} van 5',
@@ -153,26 +153,26 @@ export default {
   'num.where': 'Connecties: Mijn netwerk. Weergaven: het blok Analyse op je eigen profiel.',
 
   // comment tool
-  'comment.post': 'Hun post', 'comment.post.ph': 'bijv. plak de hele post',
+  'comment.post': 'Hun post', 'comment.post.ph': 'Plak hier de hele post',
   'comment.who': 'Auteur', 'comment.colleague': 'Collega', 'comment.classmate': 'Klasgenoot', 'comment.known': 'Bekende', 'comment.stranger': 'Onbekende',
   'comment.note': 'Jouw invalshoek (optioneel)', 'comment.note.ph': 'bijv. wij liepen tegen hetzelfde aan tijdens mijn stage',
-  'comment.copy': 'Prompt kopiëren', 'comment.draft': 'Jouw reactie', 'comment.draft.ph': 'bijv. plak een optie en verander een woord',
+  'comment.copy': 'Kopieer prompt voor opties', 'comment.draft': 'Jouw reactie', 'comment.draft.ph': 'Plak de optie die je goed vindt en pas hem aan tot hij klinkt als jij',
   'comment.clear': 'Wissen',
 
   // posts
-  'plan.title': 'Plan', 'plan.posts': 'Posts', 'plan.comment': 'Reactie', 'plan.lead': 'Eén post per week, vier weken vooruit. Open er een om eraan te werken.',
+  'plan.title': 'Schrijven', 'plan.posts': 'Post', 'plan.comment': 'Reactie', 'plan.lead': 'Schrijf op wat er gebeurde, laat je chatbot een concept maken en maak het van jou',
   'plan.thisWeek': 'Deze week', 'plan.weekOf': 'Week van {d}', 'plan.earlier': 'Eerder',
-  'post.topic': 'Onderwerp', 'post.type': 'Soort', 'post.untitled': 'Nog geen idee',
+  'post.topic': 'Onderwerp', 'post.type': 'Soort', 'post.untitled': 'Nog niets gekozen',
   'type.story': 'Verhaal', 'type.explainer': 'Uitleg', 'type.showcase': 'Project',
   'type.story.hint': 'Een verandering, met jouw punt als slot.',
   'type.explainer.hint': 'Hoe iets werkt, met één les als slot.',
   'type.showcase.hint': 'Iets wat je hebt gemaakt. Links gaan in de eerste reactie.',
-  'post.idea': 'Idee', 'post.idea.ph': 'bijv. de bug die me twee dagen kostte en één ontbrekend teken bleek',
-  'post.ideas': 'Ideeënprompt', 'post.ideas.hint': 'Als je vastloopt, stelt je chatbot je tien vragen over dit onderwerp.',
-  'post.notes': 'Feiten', 'post.notes.ph': 'bijv. wat er gebeurde, waar, wie erbij was, de echte cijfers, wat je verraste',
-  'post.notes.hint': 'Alleen deze feiten worden gebruikt. Slordig mag.',
-  'post.copy': 'Prompt kopiëren', 'post.draft': 'Concept', 'post.draft.ph': 'bijv. plak het concept hier en maak het dan van jou',
-  'post.mark': 'Markeer als gepost', 'post.unmark': 'Toch niet gepost',
+  'post.idea': 'Deze post in één zin', 'post.idea.ph': 'bijv. de bug die me twee dagen kostte en één ontbrekend teken bleek',
+  'post.ideas': 'Vastgelopen? Kopieer tien vragen voor je chatbot', 'post.ideas.hint': 'Als je vastloopt, stelt je chatbot je tien vragen over dit onderwerp.',
+  'post.notes': 'Wat er gebeurde', 'post.notes.ph': 'bijv. wat er gebeurde, waar, wie erbij was, de echte cijfers, wat je verraste',
+  'post.notes.hint': 'Het concept gebruikt alleen wat hier staat. Losse aantekeningen zijn prima.',
+  'post.copy': 'Kopieer prompt voor het concept', 'post.draft': 'Concept', 'post.draft.ph': 'Plak hier het antwoord van je chatbot en herschrijf het in je eigen woorden',
+  'post.mark': 'Ik heb dit op LinkedIn gepost', 'post.unmark': 'Toch niet gepost',
   'status.idea': 'Idee', 'status.draft': 'Concept', 'status.checked': 'Klaar om te posten', 'status.posted': 'Gepost',
 
   // checks
@@ -247,7 +247,7 @@ export default {
   'learn.hasTool': 'Prompt',
   'rail.week': 'Deze week',
   'rail.numbers': 'Cijfers',
-  'plan.factsPane': 'Wat er gebeurde',
+  'plan.factsPane': '2. Jouw aantekeningen',
   'today.doneTitle': 'Klaar voor vandaag',
   'import.name': 'naam',
   'score.setupTop': 'Begin met deze drie',
@@ -346,4 +346,19 @@ export default {
   'past.added': '{n} tellingen en {p} postdagen toegevoegd',
   'past.have': '{n} tellingen met datum sinds {d}.',
   'past.clear': 'Verwijderen',
+  'plan.commentLead': 'Plak een post, laat je chatbot reacties voorstellen, kies er een en maak hem van jou',
+  'plan.pickPane': '1. Kies een week',
+  'plan.draftPane': '3. Concept en posten',
+  'post.copy.hint': 'Plak hem in ChatGPT of Claude en zet het antwoord daarna in het concept.',
+  'post.copyOut': 'Kopieer post',
+  'step.pick': 'Kies een idee',
+  'step.notes': 'Voeg aantekeningen toe',
+  'step.paste': 'Maak een concept',
+  'step.fix': 'Werk het concept bij',
+  'step.ready': 'Klaar om te posten',
+  'step.posted': 'Gepost',
+  'comment.step1': '1. De post waarop je reageert',
+  'comment.step2': '2. Jouw reactie',
+  'comment.copy.hint': 'Plak hem in ChatGPT of Claude. Je krijgt een paar opties om uit te kiezen.',
+  'comment.copyOut': 'Kopieer reactie',
 };

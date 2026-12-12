@@ -1,6 +1,6 @@
 // Every sentence on screen, in English. nl.js holds the same keys in Dutch.
 export default {
-  'tab.today': 'Today', 'tab.plan': 'Plan', 'tab.profile': 'Profile', 'tab.learn': 'Learn',
+  'tab.today': 'Today', 'tab.plan': 'Write', 'tab.profile': 'Profile', 'tab.learn': 'Learn',
 
   // setup
   'setup.step': 'Step {n} of 5',
@@ -153,26 +153,26 @@ export default {
   'num.where': 'Connections: My Network. Views and impressions: the Analytics block on your own profile.',
 
   // comment tool
-  'comment.post': 'Their post', 'comment.post.ph': 'e.g. paste the full post',
+  'comment.post': 'Their post', 'comment.post.ph': 'Paste the full post here',
   'comment.who': 'Author', 'comment.colleague': 'Colleague', 'comment.classmate': 'Classmate', 'comment.known': 'Contact', 'comment.stranger': 'Stranger',
   'comment.note': 'Your angle (optional)', 'comment.note.ph': 'e.g. we ran into the same thing during my internship',
-  'comment.copy': 'Copy prompt', 'comment.draft': 'Your comment', 'comment.draft.ph': 'e.g. paste an option, then change a word',
+  'comment.copy': 'Copy prompt for options', 'comment.draft': 'Your comment', 'comment.draft.ph': 'Paste the option you like, then change it until it sounds like you',
   'comment.clear': 'Clear',
 
   // posts
-  'plan.title': 'Plan', 'plan.posts': 'Posts', 'plan.comment': 'Comment', 'plan.lead': 'One post a week, four weeks ahead. Open one to work on it.',
+  'plan.title': 'Write', 'plan.posts': 'Post', 'plan.comment': 'Comment', 'plan.lead': 'Write down what happened, let your chatbot draft it, then make it yours',
   'plan.thisWeek': 'This week', 'plan.weekOf': 'Week of {d}', 'plan.earlier': 'Earlier',
-  'post.topic': 'Topic', 'post.type': 'Type', 'post.untitled': 'No idea yet',
+  'post.topic': 'Topic', 'post.type': 'Type', 'post.untitled': 'Nothing chosen yet',
   'type.story': 'Story', 'type.explainer': 'How it works', 'type.showcase': 'Project',
   'type.story.hint': 'A change, ending on your point.',
   'type.explainer.hint': 'How it works, ending on one takeaway.',
   'type.showcase.hint': 'Something you made. Links go in the first comment.',
-  'post.idea': 'Idea', 'post.idea.ph': 'e.g. the bug that took me two days and was one missing character',
-  'post.ideas': 'Ideas prompt', 'post.ideas.hint': 'Stuck? Your chatbot asks you ten questions about this topic.',
-  'post.notes': 'Facts', 'post.notes.ph': 'e.g. what happened, where, who was there, the real numbers, what surprised you',
-  'post.notes.hint': 'Only these facts get used. Rough is fine.',
-  'post.copy': 'Copy prompt', 'post.draft': 'Draft', 'post.draft.ph': 'e.g. paste the draft here, then make it yours',
-  'post.mark': 'Mark as posted', 'post.unmark': 'Undo posted',
+  'post.idea': 'This post in one line', 'post.idea.ph': 'e.g. the bug that took me two days and was one missing character',
+  'post.ideas': 'Stuck? Copy ten questions for your chatbot', 'post.ideas.hint': 'Stuck? Your chatbot asks you ten questions about this topic.',
+  'post.notes': 'What happened', 'post.notes.ph': 'e.g. what happened, where, who was there, the real numbers, what surprised you',
+  'post.notes.hint': 'The draft uses only what you write here. Rough notes are fine.',
+  'post.copy': 'Copy prompt for the draft', 'post.draft': 'Draft', 'post.draft.ph': 'Paste your chatbot\'s answer here, then rewrite it in your own words',
+  'post.mark': 'I posted this on LinkedIn', 'post.unmark': 'Undo posted',
   'status.idea': 'Idea', 'status.draft': 'Draft', 'status.checked': 'Ready to post', 'status.posted': 'Posted',
 
   // checks
@@ -247,7 +247,7 @@ export default {
   'learn.hasTool': 'Prompt',
   'rail.week': 'This week',
   'rail.numbers': 'Numbers',
-  'plan.factsPane': 'What happened',
+  'plan.factsPane': '2. Your notes',
   'today.doneTitle': 'Done for today',
   'import.name': 'name',
   'score.setupTop': 'Start with these three',
@@ -346,4 +346,19 @@ export default {
   'past.added': 'Added {n} counts and {p} post days',
   'past.have': '{n} dated counts since {d}.',
   'past.clear': 'Remove them',
+  'plan.commentLead': 'Paste a post, let your chatbot suggest comments, pick one and make it yours',
+  'plan.pickPane': '1. Pick a week',
+  'plan.draftPane': '3. Draft and post',
+  'post.copy.hint': 'Paste it into ChatGPT or Claude, then bring the answer back to the draft.',
+  'post.copyOut': 'Copy post',
+  'step.pick': 'Pick an idea',
+  'step.notes': 'Add notes',
+  'step.paste': 'Get a draft',
+  'step.fix': 'Fix the draft',
+  'step.ready': 'Ready to post',
+  'step.posted': 'Posted',
+  'comment.step1': '1. The post you reply to',
+  'comment.step2': '2. Your comment',
+  'comment.copy.hint': 'Paste it into ChatGPT or Claude. It gives you a few options to pick from.',
+  'comment.copyOut': 'Copy comment',
 };

@@ -125,6 +125,10 @@ a:hover { text-decoration: underline; }
 .dot.half { box-shadow: inset 0 0 0 2px var(--accent), inset 4px 0 0 2px var(--accent); }
 .status { font-size: 13px; color: var(--t2); white-space: nowrap; }
 .status.posted { color: var(--ok); }
+.status.ready { color: var(--accent); }
+.title.muted { color: var(--t3); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.list-pane > h4 { margin-bottom: 12px; }
 .meta { display: flex; justify-content: space-between; gap: 8px; }
 .badge { font-size: 12px; line-height: 20px; font-weight: 500; color: var(--accent); background: var(--accent-soft); padding: 0 8px; border-radius: 6px; }
 .badge.warn { color: var(--warn); background: none; padding: 0; }

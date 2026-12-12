@@ -348,14 +348,17 @@ function setup(app) {
 
 function commentTool(app, doneBtn) {
   const c = app.ui.comment;
+  const has = !!c.draft.trim();
   return html`<div class="split">
-    <div class="stack">${field(t('comment.post'), 'ui.comment.post', c.post, { area: 8, ph: t('comment.post.ph') })}
+    <div class="stack"><h4>${t('comment.step1')}</h4>${field(t('comment.post'), 'ui.comment.post', c.post, { area: 8, ph: t('comment.post.ph') })}
       <div class="field"><span class="label">${t('comment.who')}</span>${seg('ui.comment.relation', c.relation, ['colleague', 'classmate', 'known', 'stranger'].map((k) => [k, t('comment.' + k)]))}</div>
       ${field(t('comment.note'), 'ui.comment.note', c.note, { ph: t('comment.note.ph') })}
-      <div class="row">${copyBtn('comment', t('comment.copy'), 'btn')}${tip('comments')}</div></div>
-    <div class="stack">${field(t('comment.draft'), 'ui.comment.draft', c.draft, { area: 4, count: 150, ph: t('comment.draft.ph') })}
+      <div class="row" data-live="comment:copy">${copyBtn('comment', t('comment.copy'), has ? 'btn' : 'btn primary')}${tip('comments')}</div>
+      <p class="hint">${t('comment.copy.hint')}</p></div>
+    <div class="stack"><h4>${t('comment.step2')}</h4>${field(t('comment.draft'), 'ui.comment.draft', c.draft, { area: 4, count: 150, ph: t('comment.draft.ph') })}
       ${checks(c.draft, 'comment', 'ui.comment.draft')}
-      <div class="row end">${c.post || c.draft ? html`<button type="button" class="link quiet" data-act="clearComment">${t('comment.clear')}</button>` : ''}${doneBtn || ''}</div></div>
+      <div class="row end" data-live="comment:end">${c.post || c.draft ? html`<button type="button" class="link quiet" data-act="clearComment">${t('comment.clear')}</button>` : ''}
+        <button type="button" class="btn ${has && !doneBtn ? 'primary' : ''}" data-act="copyDraft" data-arg="comment" ${has ? '' : raw('disabled')}>${t('comment.copyOut')}</button>${doneBtn || ''}</div></div>
   </div>`;
 }
 
@@ -391,13 +394,15 @@ function taskBody(app, task, doneBtn) {
     ${field(t('post.topic'), `posts.${i}.topic`, slot.topic)}
     <div class="field"><span class="label">${t('post.type')}</span>${seg(`posts.${i}.type`, slot.type, ['story', 'explainer', 'showcase'].map((k) => [k, t('type.' + k)]))}<span class="hint">${t('type.' + slot.type + '.hint')}</span></div>
     ${field(t('post.idea'), `posts.${i}.idea`, slot.idea, { area: 2, ph: t('post.idea.ph') })}
-    <div class="row">${copyBtn('ideas:' + slot.id, t('post.ideas'), 'btn')}</div>${end}</div>`;
+    ${ideasLink(slot)}${end}</div>`;
   if (task === 'comment') return commentTool(app, doneBtn);
   if (task === 'post' && slot) return html`<div class="stack reading"><div class="row"><span class="grow"><strong>${slot.idea || slot.topic || t('post.untitled')}</strong><span class="muted"> · ${t('type.' + slot.type)}</span></span>
     <button type="button" class="btn" data-act="openPost" data-arg="${slot.id}">${t('task.post.open')}</button></div>
-    ${field(t('post.draft'), `posts.${i}.draft`, slot.draft, { area: 11, ph: t('post.draft.ph') })}
+    ${field(t('post.notes'), `posts.${i}.notes`, slot.notes, { area: 3, ph: t('post.notes.ph') })}
+    ${promptRow(slot)}
+    ${field(t('post.draft'), `posts.${i}.draft`, slot.draft, { area: 8, ph: t('post.draft.ph') })}
     ${checks(slot.draft, 'post', `posts.${i}.draft`)}
-    <div class="row end">${copyBtn('post:' + slot.id, t('post.copy'), 'btn')}${slot.status === 'posted' ? doneBtn : html`<button type="button" class="btn primary" data-act="posted" data-arg="${slot.id}">${t('post.mark')}</button>`}</div></div>`;
+    ${postRow(slot, doneBtn)}</div>`;
   if (task === 'invite') {
     const links = searchLinks(s.reach);
     return html`<div class="stack">${links.length ? html`<div class="links">${links.map((l) => html`<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`)}</div>` : html`<p class="muted">${t('task.invite.noReach')}</p>`}
@@ -469,6 +474,23 @@ function todayView(app) {
 
 // ---------- plan ----------
 
+// The next thing to do for a post, shown in the week list.
+const postStep = (p) => (p.status === 'posted' ? 'posted' : p.draft.trim() ? (check(p.draft, 'post').some((f) => f.level === 'fix') ? 'fix' : 'ready') : p.notes.trim() ? 'paste' : p.idea.trim() ? 'notes' : 'pick');
+
+// One teal button at a time: the prompt until there is a draft, then the post itself.
+function promptRow(post) {
+  const lead = !post.draft.trim() && post.status !== 'posted';
+  return html`<div class="row" data-live="post:prompt:${post.id}">${copyBtn('post:' + post.id, t('post.copy'), lead ? 'btn primary' : 'btn')}${tip('hook')}</div><p class="hint">${t('post.copy.hint')}</p>`;
+}
+function postRow(post, doneBtn) {
+  const has = !!post.draft.trim();
+  const posted = post.status === 'posted';
+  return html`<div class="row end" data-live="post:end:${post.id}">
+    <button type="button" class="btn ${has && !posted ? 'primary' : ''}" data-act="copyDraft" data-arg="${post.id}" ${has ? '' : raw('disabled')}>${t('post.copyOut')}</button>
+    ${posted && doneBtn ? doneBtn : html`<button type="button" class="btn" data-act="posted" data-arg="${post.id}" ${has || posted ? '' : raw('disabled')}>${t(posted ? 'post.unmark' : 'post.mark')}</button>`}</div>`;
+}
+const ideasLink = (post) => html`<span data-live="post:ideas:${post.id}">${post.idea.trim() ? '' : html`<button type="button" class="link quiet" data-act="copy" data-arg="ideas:${post.id}">${t('post.ideas')}</button>`}</span>`;
+
 const postStatus = (p) => (p.status === 'posted' ? 'posted' : p.draft.trim() ? (check(p.draft, 'post').some((f) => f.level === 'fix') ? 'draft' : 'checked') : 'idea');
 
 function planView(app) {
@@ -478,21 +500,22 @@ function planView(app) {
   const earlier = s.posts.filter((p) => p.week < first && (p.draft.trim() || p.status === 'posted')).reverse();
   const post = s.posts.find((p) => p.id === app.ui.postId) || slots[0];
   const tools = seg('ui.planView', app.ui.planView, [['posts', t('plan.posts')], ['comment', t('plan.comment')]]);
-  if (app.ui.planView === 'comment' || !post) return screen(t('plan.title'), t('task.comment.title'), tools, html`<div class="work">${commentTool(app)}</div>`, 'single');
+  if (app.ui.planView === 'comment' || !post) return screen(t('plan.title'), t('plan.commentLead'), tools, html`<div class="work">${commentTool(app)}</div>`, 'single');
   const i = s.posts.indexOf(post);
-  const row = (p) => { const st = postStatus(p); return html`<button type="button" class="rowbtn tall ${p.id === post.id ? 'on' : ''}" data-act="openPost" data-arg="${p.id}">
-    <span class="grow"><span class="small block meta"><span class="muted">${p.week === first ? t('plan.thisWeek') : t('plan.weekOf', { d: pretty(p.week, getLang()) })}</span><span class="status ${st}">${t('status.' + st)}</span></span><span class="block title">${p.idea || p.topic || t('post.untitled')}</span></span></button>`; };
+  const row = (p) => { const st = postStep(p); return html`<button type="button" class="rowbtn tall ${p.id === post.id ? 'on' : ''}" data-act="openPost" data-arg="${p.id}">
+    <span class="grow"><span class="small block meta"><span class="muted">${p.week === first ? t('plan.thisWeek') : t('plan.weekOf', { d: pretty(p.week, getLang()) })}</span><span class="status ${st}">${t('step.' + st)}</span></span>
+      <span class="block title ${p.idea.trim() ? '' : 'muted'}">${p.idea.trim() || t('post.untitled')}</span>${p.topic ? html`<span class="small block muted">${p.topic}</span>` : ''}</span></button>`; };
   return screen(t('plan.title'), t('plan.lead'), tools, html`<div class="plan">
-    <div class="pane list-pane" data-live="postlist"><div class="rows">${slots.map(row)}</div>${earlier.length ? html`<h4 class="list-title">${t('plan.earlier')}</h4><div class="rows">${earlier.map(row)}</div>` : ''}</div>
+    <div class="pane list-pane"><h4>${t('plan.pickPane')}</h4><div data-live="postlist"><div class="rows">${slots.map(row)}</div>${earlier.length ? html`<h4 class="list-title">${t('plan.earlier')}</h4><div class="rows">${earlier.map(row)}</div>` : ''}</div></div>
     <div class="pane stack"><h4>${t('plan.factsPane')}</h4>
       ${field(t('post.topic'), `posts.${i}.topic`, post.topic)}
       <div class="field"><span class="label">${t('post.type')}</span>${seg(`posts.${i}.type`, post.type, ['story', 'explainer', 'showcase'].map((k) => [k, t('type.' + k)]))}<span class="hint">${t('type.' + post.type + '.hint')}</span></div>
-      ${field(t('post.idea'), `posts.${i}.idea`, post.idea, { area: 2, ph: t('post.idea.ph') })}
+      ${field(t('post.idea'), `posts.${i}.idea`, post.idea, { area: 2, ph: t('post.idea.ph') })}${ideasLink(post)}
       <label class="field fill"><span class="label">${t('post.notes')}</span><textarea data-bind="posts.${i}.notes" placeholder="${t('post.notes.ph')}">${post.notes}</textarea><span class="hint">${t('post.notes.hint')}</span></label>
-      <div class="row">${copyBtn('post:' + post.id, t('post.copy'), 'btn')}${copyBtn('ideas:' + post.id, t('post.ideas'), 'btn')}${tip('hook')}</div></div>
-    <div class="pane stack"><label class="field fill"><span class="label">${t('post.draft')}</span><textarea data-bind="posts.${i}.draft" placeholder="${t('post.draft.ph')}">${post.draft}</textarea></label>
+      ${promptRow(post)}</div>
+    <div class="pane stack"><h4>${t('plan.draftPane')}</h4><label class="field fill"><span class="label">${t('post.draft')}</span><textarea data-bind="posts.${i}.draft" placeholder="${t('post.draft.ph')}">${post.draft}</textarea></label>
       ${checks(post.draft, 'post', `posts.${i}.draft`)}
-      <div class="row end"><button type="button" class="btn ${post.status === 'posted' ? '' : 'primary'}" data-act="posted" data-arg="${post.id}">${t(post.status === 'posted' ? 'post.unmark' : 'post.mark')}</button></div></div>
+      ${postRow(post)}</div>
   </div>`, 'flush');
 }
 

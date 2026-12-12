@@ -252,6 +252,12 @@ const actions = {
     commit();
     toast(t('toast.used'), () => { undo(); app.ui.suggestion[arg] = text; });
   },
+  // The finished post or comment, ready to paste on LinkedIn.
+  async copyDraft(_, arg) {
+    const text = arg === 'comment' ? app.ui.comment.draft : app.state.posts.find((x) => x.id === arg)?.draft || '';
+    const ok = text.trim() && await copyText(text.trim());
+    toast(ok ? t('toast.copiedText') : t('error.copy'));
+  },
   async copyOwn(_, arg) {
     const p = app.state.profile;
     const ok = await copyText(arg === 'role' ? p.roles.find((r) => r.title.trim())?.text || '' : p[arg] || '');
