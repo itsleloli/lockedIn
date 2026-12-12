@@ -500,7 +500,9 @@ function planView(app) {
 
 function profileView(app) {
   const v = app.ui.profileView;
-  const tools = seg('ui.profileView', v, ['score', 'profile', 'voice', 'goal', 'data'].map((k) => [k, t('ptab.' + k)]));
+  // Goal gets its own pill in front: it is the one people come back to most.
+  const tabs = (keys) => seg('ui.profileView', v, keys.map((k) => [k, t('ptab.' + k)]));
+  const tools = html`${tabs(['goal'])}${tabs(['score', 'profile', 'voice', 'data'])}`;
   if (v === 'profile') return screen(t('profile.title'), '', tools, html`${importBox(app)}<div class="rule">${profileForm(app)}</div>`, 'pad');
   if (v === 'voice') return screen(t('profile.title'), '', tools, voiceForm(app), 'pad');
   if (v === 'goal') return screen(t('profile.title'), '', tools, goalForm(app), 'pad');

@@ -70,7 +70,7 @@ a:hover { text-decoration: underline; }
 .titles h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .titles h1::first-letter { text-transform: uppercase; }
 .sub { color: var(--t2); }
-.tools { display: flex; align-items: center; gap: 16px; flex: none; padding-bottom: 4px; }
+.tools { display: flex; align-items: center; gap: 8px; flex: none; padding-bottom: 4px; }
 .content { flex: 1; min-height: 0; }
 .content.pad, .content.single, .content.flush { border-radius: 20px; box-shadow: 0 0 0 1px var(--hair); }
 .card, .cell, .content.pad, .content.single, .pane { background: var(--card); padding: 24px 28px; }
