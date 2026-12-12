@@ -174,3 +174,12 @@ test('import: a profile-only block has no extras and junk extras are skipped', a
   const res = parseProfileBlock(JSON.stringify({ headline: 'x', voice: 'loud', goal: { date: 'soon' }, connections: -4, topics: 'none' }));
   assert.deepEqual(res.extras, {});
 });
+
+test('store: old data gets the new fields, and a finished setup counts as welcomed', async () => {
+  const { normalise } = await import('../src/lib/store.js');
+  const s = normalise({ setup: { done: true, step: 4 }, toPaste: { about: 1, junk: true }, lastExport: 'yesterday' });
+  assert.equal(s.setup.seen, true);
+  assert.deepEqual(s.toPaste, { headline: false, about: true, role: false });
+  assert.equal(s.lastExport, '');
+  assert.equal(normalise({}).setup.seen, false);
+});

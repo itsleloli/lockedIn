@@ -5,7 +5,7 @@ import { scoreProfile, TEXT_PARTS } from '../lib/score.js';
 import { check, stats } from '../lib/check.js';
 import * as P from '../lib/prompts.js';
 import { taskFor, streak, activeLastWeek, slotFor, progress, chartSeries, searchLinks, WEEK } from '../lib/plan.js';
-import { monday, addDays, pretty } from '../lib/dates.js';
+import { monday, addDays, pretty, daysBetween } from '../lib/dates.js';
 import { lessons } from '../data/lessons.js';
 
 const TABS = ['today', 'plan', 'profile', 'learn'];
@@ -97,7 +97,7 @@ export function promptFor(app, arg) {
   if (kind === 'import') return P.importProfilePrompt();
   if (kind === 'setup') return P.setupPrompt(app.date);
   if (kind === 'rewrite') {
-    const current = id === 'role' ? s.profile.roles[0]?.text || '' : s.profile[id] || '';
+    const current = id === 'role' ? s.profile.roles.find((r) => r.title.trim())?.text || '' : s.profile[id] || '';
     const res = scoreProfile(s.profile, false);
     const misses = res.parts.filter((p) => TEXT_PARTS[p.id] === id).flatMap((p) => p.misses).map((m) => P_MISS(m));
     return P.rewritePrompt(s, id, current, misses);
@@ -129,7 +129,8 @@ export function feedbackText(app) {
     `Score: ${s.baseline?.score ?? '?'} → ${now}`,
     `Connections: ${s.baseline?.connections ?? '?'} → ${pr.latest ?? '?'}`,
     `Days done: ${days} · streak: ${streak(s.log, app.date)} · posts published: ${s.posts.filter((p) => p.status === 'posted').length}`,
-    `Started: ${s.baseline?.date ?? '?'}`,
+    `Started: ${s.baseline?.date ?? '?'} · today: ${app.date}`,
+    `Changed in LockedIn but not on LinkedIn yet: ${Object.values(s.toPaste).filter(Boolean).length}`,
     '',
     app.ui.feedback.trim() || '(no comment written)',
   ].join('\n');
@@ -193,25 +194,34 @@ function fixPanel(app, part) {
   const s = app.state;
   const section = TEXT_PARTS[part.id];
   const head = html`<div class="detail-head"><h2>${t('part.' + part.id)}</h2><span class="pts">${part.points} / ${part.max}</span></div>`;
-  if (part.points === part.max) return html`${head}<p class="ok">${t('fix.full')}</p>`;
+  // Text accepted here still has to be pasted on LinkedIn by hand; this stays until the user says it is there.
+  const toPaste = section && s.toPaste[section] ? html`<div class="notice"><strong>${t('paste.title')}</strong><p>${t('where.' + section)}</p>
+    <div class="row"><button type="button" class="btn" data-act="copyOwn" data-arg="${section}">${t('paste.copy')}</button><button type="button" class="btn primary" data-act="pasted" data-arg="${section}">${t('paste.done')}</button></div></div>` : '';
+  if (part.points === part.max) return html`${head}${toPaste}<p class="ok">${t('fix.full')}</p>`;
   const misses = html`<ul class="misses">${part.misses.map((m) => html`<li>${t('miss.' + m)}</li>`)}</ul>`;
   if (!section) {
     const isTick = part.id in s.profile.ticks;
-    return html`${head}${misses}<p class="prose">${t('how.' + part.id)}</p>${PART_LESSON[part.id] ? tip(PART_LESSON[part.id]) : ''}
+    return html`${head}${misses}<p class="prose">${t('how.' + part.id)}</p>${isTick ? html`<p class="prose where"><span class="label">${t('where.label')}</span>${t('where.' + part.id)}</p>` : ''}${PART_LESSON[part.id] ? tip(PART_LESSON[part.id]) : ''}
       <div>${isTick ? html`<button type="button" class="btn primary" data-act="tick" data-arg="${part.id}">${t('fix.tick')}</button>` : part.id === 'activity' ? '' : html`<button type="button" class="btn" data-act="set" data-path="ui.profileView" data-val="profile">${t('fix.openForm')}</button>`}</div>`;
   }
-  const current = section === 'role' ? s.profile.roles[0]?.text || '' : s.profile[section];
+  // The score reads the first role that has a title; a description cannot be fixed before that role exists.
+  const roleAt = s.profile.roles.findIndex((r) => r.title.trim());
+  if (section === 'role' && roleAt === -1) return html`${head}${misses}<p class="prose">${t('fix.needRole')}</p>
+    <div><button type="button" class="btn primary" data-act="needRole">${t('fix.addRole')}</button></div>`;
+  const current = section === 'role' ? s.profile.roles[roleAt].text : s.profile[section];
   const suggestion = app.ui.suggestion[section] || '';
   const trial = JSON.parse(JSON.stringify(s.profile));
-  if (section === 'role') { if (!trial.roles.length) trial.roles.push({ title: '', company: '', period: '', text: '' }); trial.roles[0].text = suggestion.trim(); } else trial[section] = suggestion.trim();
+  if (section === 'role') trial.roles[roleAt].text = suggestion.trim(); else trial[section] = suggestion.trim();
   const active = activeLastWeek(s.log, app.date);
-  const before = scoreProfile(s.profile, active).total, after = scoreProfile(trial, active).total;
-  return html`${head}${misses}
+  const before = scoreProfile(s.profile, active).total, trialScore = scoreProfile(trial, active), after = trialScore.total;
+  // What the pasted version still misses, so "nothing flagged" never hides an open check.
+  const still = trialScore.parts.filter((p) => TEXT_PARTS[p.id] === section).flatMap((p) => p.misses);
+  return html`${head}${toPaste}${misses}
     <div class="row">${copyBtn('rewrite:' + section, t('fix.copy'), 'btn')}${tip(PART_LESSON[part.id])}</div>
     <div class="compare"><div class="stack"><span class="label">${t('fix.now')}</span><p class="quote">${current || t('fix.emptyNow')}</p></div>
       <div class="stack"><label class="field"><span class="label">${t('fix.s2')}</span><textarea data-bind="ui.suggestion.${section}" rows="${section === 'headline' ? 3 : 8}" placeholder="${t('fix.ph')}">${suggestion}</textarea></label>
       ${checks(suggestion, 'profile', `ui.suggestion.${section}`)}</div></div>
-    <div class="row" data-live="delta:${section}">${suggestion.trim() ? html`<button type="button" class="link quiet" data-act="discardSuggestion" data-arg="${section}">${t('fix.discard')}</button>
+    <div class="row" data-live="delta:${section}">${suggestion.trim() ? html`${still.length ? html`<div class="still"><span class="label">${t('fix.still')}</span><ul class="misses">${still.map((m) => html`<li>${t('miss.' + m)}</li>`)}</ul></div>` : ''}<button type="button" class="link quiet" data-act="discardSuggestion" data-arg="${section}">${t('fix.discard')}</button>
       <span class="push ${after > before ? 'ok' : 'muted'}">${t('fix.delta', { a: before, b: after })}</span>
       <button type="button" class="btn primary" data-act="useSuggestion" data-arg="${section}">${t('fix.use')}</button>` : ''}</div>`;
 }
@@ -228,7 +238,7 @@ function scoreSplit(app, limit) {
       <p class="muted small">${s.baseline && s.baseline.score !== res.total ? t('score.since', { a: s.baseline.score, b: res.total }) : t('score.how')}</p></div>
       <h4 class="list-title">${limit ? t('score.setupTop') : t('score.all')}</h4>
       <div class="rows">${list.map((part) => html`<button type="button" class="rowbtn ${selected?.id === part.id ? 'on' : ''}" data-act="fix" data-arg="${part.id}">
-        <span class="dot ${part.points === part.max ? 'full' : part.points ? 'half' : 'none'}"></span><span class="grow">${t('part.' + part.id)}</span><span class="pts">${part.points}/${part.max}</span></button>`)}</div>
+        <span class="dot ${part.points === part.max ? 'full' : part.points ? 'half' : 'none'}"></span><span class="grow">${t('part.' + part.id)}</span>${s.toPaste[TEXT_PARTS[part.id]] ? html`<span class="badge warn">${t('paste.badge')}</span>` : ''}<span class="pts">${part.points}/${part.max}</span></button>`)}</div>
       ${limit && !res.fixes.length ? html`<p class="ok">${t('score.nothing')}</p>` : ''}</div>
     <div class="pane detail paper">${selected ? fixPanel(app, selected) : html`<p class="muted">${t('fix.pick')}</p>`}</div>
   </div>`;
@@ -281,6 +291,13 @@ function setup(app) {
     () => html`<div class="split"><div class="stack"><h3>${t('setup.week')}</h3>${weekList(app)}<p class="muted small">${t('setup.weekNote')}</p></div>
       <div class="stack"><h3>${t('setup.rules')}</h3><ul class="plain"><li>${t('setup.rule1')}</li><li>${t('setup.rule2')}</li><li>${t('setup.rule3')}</li></ul></div></div>`,
   ][step]();
+  if (!s.setup.seen) return html`<div class="shell setup">
+    <aside class="side">${brand()}<div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>
+    <section class="screen"><div class="content pad welcome"><article class="lesson">
+      <header><h2>${t('welcome.title')}</h2><p class="lead">${t('welcome.lead')}</p></header>
+      <section><h4>${t('welcome.how')}</h4><ol class="points">${[1, 2, 3].map((i) => html`<li><strong>${t(`welcome.${i}.lead`)}</strong><span>${t(`welcome.${i}.rest`)}</span></li>`)}</ol></section>
+      <section><h4>${t('welcome.need')}</h4><p>${t('welcome.needBody')}</p><p class="muted">${t('setup.private')} ${t('welcome.backup')}</p></section>
+      <div><button type="button" class="btn primary big" data-act="begin">${t('welcome.start')}</button></div></article></div></section></div>`;
   return html`<div class="shell setup">
     <aside class="side">${brand()}
       <ol class="steplist">${[0, 1, 2, 3, 4].map((i) => html`<li class="${i === step ? 'on' : i < step ? 'past' : ''}"><span class="num">${i < step ? icon('check') : i + 1}</span>${t(`setup.${i}.title`)}</li>`)}</ol>
@@ -362,11 +379,19 @@ function todayView(app) {
   const n = streak(s.log, app.date);
   const res = scoreProfile(s.profile, activeLastWeek(s.log, app.date));
   const doneBtn = html`<button type="button" class="btn primary" data-act="done" data-arg="${task}">${t('today.markDone')}</button>`;
+  // A week in, and every week after: the only copy of this data is this browser.
+  const since = (d) => (d ? daysBetween(d, app.date) : Infinity);
+  const backupDue = since(s.baseline?.date) >= 5 && since(s.lastExport) >= 7 && since(s.baseline?.date) !== Infinity;
   let nextDay = addDays(app.date, 1);
   while (taskFor(nextDay) === 'rest') nextDay = addDays(nextDay, 1);
-  const work = done
+  const waiting = Object.values(s.toPaste).filter(Boolean).length;
+  const notice = waiting ? html`<button type="button" class="notice as-row" data-act="tab" data-arg="profile"><strong>${t(waiting === 1 ? 'paste.wait1' : 'paste.waitN', { n: waiting })}</strong><span class="link">${t('paste.open')}</span></button>` : '';
+  const rest = html`<div class="work paper">${notice}<div class="work-head"><h2>${t('task.rest.title')}</h2></div><p class="muted prose">${t('task.rest.body')}</p>
+    <p class="next"><span class="muted">${t('today.nextUp', { day: pretty(nextDay, getLang(), { weekday: 'long' }) })}</span> ${t('task.' + taskFor(nextDay) + '.title')}</p>
+    ${res.fixes.length ? html`<div class="stack reading rest-fixes"><h4>${t('rest.fixes')}</h4><div class="rows">${res.fixes.slice(0, 3).map((part) => html`<button type="button" class="rowline as-btn" data-act="openFix" data-arg="${part.id}"><span class="grow">${t('part.' + part.id)}</span><span class="muted small">${t('rest.points', { n: part.max - part.points })}</span></button>`)}</div></div>` : ''}</div>`;
+  const work = task === 'rest' ? rest : done
     ? html`<div class="work paper done"><h2>${icon('check', 'ok')} ${t('today.doneTitle')}</h2><p class="muted">${t('today.doneBody')}</p><p class="next"><span class="muted">${t('today.nextUp', { day: pretty(nextDay, getLang(), { weekday: 'long' }) })}</span> ${t('task.' + taskFor(nextDay) + '.title')}</p></div>`
-    : html`<div class="work paper"><div class="work-head"><h2>${t('task.' + task + '.title')}</h2>${task !== 'rest' ? html`<span class="muted small">${t('today.minutes')}</span>` : ''}</div>
+    : html`<div class="work paper">${notice}<div class="work-head"><h2>${t('task.' + task + '.title')}</h2>${task !== 'rest' ? html`<span class="muted small">${t('today.minutes')}</span>` : ''}</div>
         <p class="muted prose">${t(task === 'post' && slotFor(s.posts, app.date)?.status === 'posted' ? 'task.post.posted' : 'task.' + task + '.body')}</p>${taskBody(app, task, doneBtn)}</div>`;
   const rail = html`<aside class="rail" data-live="rail">
     <section><h4>${t('rail.week')}</h4>${weekList(app)}</section>
@@ -376,6 +401,7 @@ function todayView(app) {
       <button type="button" class="rowline as-btn" data-act="tab" data-arg="profile"><span class="grow">${t('stat.score')}</span><span class="muted small">${res.fixes.length ? t('stat.fixes', { n: res.fixes.length }) : t('stat.noFixes')}</span><strong>${res.total}</strong></button></div></section>
     <section><div class="card-head"><h4>${t('chart.title', { n: s.goal.target })}</h4>${pr.reached ? html`<span class="ok small">${t('chart.reached')}</span>` : pr.pace ? html`<span class="muted small">${t('chart.pace', { n: pr.pace })}</span>` : ''}</div>
       ${pr.overdue ? html`<p class="warn small">${t('chart.overdue')}</p>` : ''}${chart(app)}</section>
+    ${backupDue ? html`<section><p class="small">${t(s.lastExport ? 'backup.old' : 'backup.none')}</p><div><button type="button" class="btn" data-act="export">${t('data.export')}</button></div></section>` : ''}
   </aside>`;
   const numbersPane = html`<aside class="rail"><section><h4>${t('num.update')}</h4>${numbers(app)}</section></aside>`;
   return screen(pretty(app.date, getLang(), { weekday: 'long', day: 'numeric', month: 'long' }), '', '', html`${work}${task === 'invite' && !done ? html`<div class="rails">${numbersPane}${rail}</div>` : html`<div class="rails">${rail}<details class="fold rail-fold"><summary>${t('num.update')}</summary>${numbers(app)}</details></div>`}`, 'today');

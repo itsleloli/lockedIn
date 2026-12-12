@@ -57,3 +57,20 @@ Eight reviewers looked at v1: two on comparable apps, two on Mac layout and deta
 - Every lesson point rewritten as a short rule plus an explanation, in English and Dutch.
 - Post day on Today has the draft and its checks in place. A done day says what comes next.
 - Wordmark: five bars for the five weekdays, the last one blue.
+
+## Before friends get it (four reviewers: first-time walkthrough, features, handover, visuals)
+
+Done:
+- Welcome screen before setup: what it is, what you need, laptop only, same browser.
+- A text accepted in LockedIn stays marked "not on LinkedIn yet" with where to paste it, a copy button and "It is on LinkedIn". Today shows how many are waiting.
+- Each tick check says where on LinkedIn to do it.
+- The before-score is saved when the profile comes in (leaving step 1), not after the first fixes.
+- A pasted version shows what it still misses, so "nothing flagged" cannot hide an open check.
+- Fields are saved on typing and on leaving the field, so pasting always shows a result.
+- A day without a task shows what comes next and the three fixes worth the most.
+- Backup reminder on Today after five days and then weekly. Feedback text says who to send it to.
+
+Still open:
+- Hosting. Nothing else blocks handing it over.
+- Someone who starts on Thursday posts for the first time the next Wednesday; no catch-up yet.
+- Small visual items: pressed and disabled button states, arrows on folds, chart with one point.

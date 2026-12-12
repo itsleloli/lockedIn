@@ -50,7 +50,7 @@ export function render() {
   const key = active?.dataset?.bind;
   const pos = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
   const scrolls = [...root.querySelectorAll('.content, .pane')].map((el) => el.scrollTop);
-  const where = `${app.state.setup.done}|${app.state.setup.step}|${app.ui.tab}|${app.ui.profileView}|${app.ui.planView}`;
+  const where = `${app.state.setup.done}|${app.state.setup.step}|${app.ui.tab}|${app.ui.profileView}|${app.ui.planView}|${app.ui.learn}|${app.ui.fix}`;
   try {
     root.innerHTML = view(app).toString();
   } catch (err) {
@@ -95,28 +95,35 @@ function readField(el) {
   return el.value;
 }
 
-root.addEventListener('input', (e) => {
-  const el = e.target;
-  if (!el.dataset?.bind) return;
+// Writes a field into the state. Runs on every keystroke and again when the field is left,
+// because pasting, autofill and browser assistants do not always send both events.
+function bindField(el) {
+  if (!el.dataset?.bind || el.type === 'file') return false;
   const [obj, path] = scope(el.dataset.bind);
+  if (get(obj, path) === readField(el)) return true;
   put(obj, path, readField(el));
   if (!path.startsWith('ui.')) commit();
   const counter = root.querySelector(`[data-count="${CSS.escape(el.dataset.bind)}"]`);
   if (counter) counter.textContent = String(el.value.length);
-  queueLive();
-});
+  return true;
+}
+
+root.addEventListener('input', (e) => { if (bindField(e.target)) queueLive(); });
 
 root.addEventListener('change', (e) => {
   // A tick box changes the score at once; text fields are handled while typing.
-  if (e.target.type === 'checkbox' && e.target.dataset?.bind) render();
+  if (e.target.type === 'checkbox' && e.target.dataset?.bind) { bindField(e.target); render(); }
+  else if (bindField(e.target)) queueLive();
   if (e.target.dataset?.act === 'importFile') actions.importFile(e.target);
 });
 
 // A fold the user opened stays open across re-renders.
 root.addEventListener('toggle', (e) => { if (e.target.dataset?.fold) app.ui[e.target.dataset.fold] = e.target.open; }, true);
 
-// A pending refresh must not move things between pressing and releasing the mouse.
+// A pending refresh must not move things between pressing and releasing the mouse,
+// so it waits for the release instead of being dropped.
 root.addEventListener('pointerdown', () => clearTimeout(liveTimer));
+window.addEventListener('pointerup', queueLive);
 
 root.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
@@ -141,8 +148,13 @@ const actions = {
     if (!path.startsWith('ui.')) commit();
   },
   lang(_, arg) { app.state.lang = arg; commit(); },
+  begin() { app.state.setup.seen = true; commit(); },
   step(_, arg) {
-    app.state.setup.step = Math.max(0, Math.min(4, app.state.setup.step + Number(arg)));
+    const s = app.state;
+    // The "before" score is the profile as it came in, before the first fix in step 3.
+    if (s.setup.step === 0 && Number(arg) > 0 && !s.baseline) s.baseline = { date: app.date, score: scoreProfile(s.profile, false).total, connections: null };
+    if (!s.reach.school && s.profile.education[0]?.school) s.reach.school = s.profile.education[0].school;
+    s.setup.step = Math.max(0, Math.min(4, s.setup.step + Number(arg)));
     commit();
   },
   finishSetup() {
@@ -150,7 +162,8 @@ const actions = {
     s.setup.done = true;
     if (!s.goal.startDate) s.goal.startDate = app.date;
     housekeeping();
-    if (!s.baseline) s.baseline = { date: app.date, score: scoreProfile(s.profile, false).total, connections: s.goal.start };
+    if (!s.baseline) s.baseline = { date: app.date, score: scoreProfile(s.profile, false).total, connections: null };
+    if (s.baseline.connections === null) s.baseline.connections = s.goal.start;
     commit();
     app.ui.tab = 'today';
     app.ui.fix = null;
@@ -203,19 +216,35 @@ const actions = {
     commit();
   },
   fix(_, arg) { app.ui.fix = arg; },
+  needRole() {
+    const s = app.state;
+    if (!s.profile.roles.length) s.profile.roles.push({ title: '', company: '', period: '', text: '' });
+    app.ui.editProfile = true;
+    if (s.setup.done) { app.ui.tab = 'profile'; app.ui.profileView = 'profile'; } else s.setup.step = 0;
+    commit();
+  },
+  openFix(_, arg) { app.ui.tab = 'profile'; app.ui.profileView = 'score'; app.ui.fix = arg; },
   useSuggestion(_, arg) {
     const text = (app.ui.suggestion[arg] || '').trim();
     if (!text) return;
     const undo = snapshot();
     const p = app.state.profile;
     if (arg === 'role') {
-      if (!p.roles.length) p.roles.push({ title: '', company: '', period: '', text: '' });
-      p.roles[0].text = text;
+      const role = p.roles.find((r) => r.title.trim());
+      if (!role) return;
+      role.text = text;
     } else p[arg] = text;
     app.ui.suggestion[arg] = '';
+    app.state.toPaste[arg] = true;
     commit();
     toast(t('toast.used'), () => { undo(); app.ui.suggestion[arg] = text; });
   },
+  async copyOwn(_, arg) {
+    const p = app.state.profile;
+    const ok = await copyText(arg === 'role' ? p.roles.find((r) => r.title.trim())?.text || '' : p[arg] || '');
+    toast(ok ? t('toast.copiedText') : t('error.copy'));
+  },
+  pasted(_, arg) { app.state.toPaste[arg] = false; commit(); },
   discardSuggestion(_, arg) { app.ui.suggestion[arg] = ''; },
   done(_, arg) {
     const undo = snapshot();
@@ -248,7 +277,11 @@ const actions = {
     app.ui.toast = null;
     if (u) u();
   },
-  export() { download(`lockedin-${app.date}.json`, exportFile(app.state)); },
+  export() {
+    app.state.lastExport = app.date;
+    commit();
+    download(`lockedin-${app.date}.json`, exportFile(app.state));
+  },
   importFile(input) {
     const file = input.files?.[0];
     if (!file) return;

@@ -135,7 +135,7 @@ export function rewritePrompt(state, section, current, misses = []) {
 
 export function ideasPrompt(state, topic) {
   return wrap(
-    `Give me 10 ideas for LinkedIn posts about: ${topic || '(no topic chosen: use what I want to be known for)'}.
+    `Give me 10 ideas for LinkedIn posts about: ${topic || '(no topic chosen: use what I want to be known for)'}. Answer in ${LANG[state.voice.postLang === 'both' ? 'en' : state.voice.postLang]}.
 
 Each idea is an angle, not a subject: one line that names the specific moment, mistake, result or lesson the post would be about. Because you do not know what happened to me, phrase each idea as a question to me that I can answer from my own week ("What did you get wrong the first time you …?"). Number them. No hashtags, no hooks yet.`,
     state,

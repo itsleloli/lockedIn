@@ -7,7 +7,7 @@ export function blank() {
   return {
     v: 1,
     lang: 'en',
-    setup: { done: false, step: 0 },
+    setup: { done: false, step: 0, seen: false },
     profile: {
       name: '', headline: '', about: '',
       roles: [],      // { title, company, period, text }
@@ -22,7 +22,9 @@ export function blank() {
     counts: [],       // { week: 'YYYY-MM-DD' (Monday), connections, views, impressions }
     posts: [],        // { id, week, topic, type, idea, notes, draft, status }
     log: {},          // 'YYYY-MM-DD' -> task id done that day
-    baseline: null,   // { date, score, connections }
+    baseline: null,   // { date, score, connections }: the profile as it was before any fix
+    toPaste: { headline: false, about: false, role: false }, // text changed here, not on LinkedIn yet
+    lastExport: '',   // date of the last backup file
   };
 }
 
@@ -40,7 +42,7 @@ export function normalise(raw) {
   const s = {
     v: 1,
     lang: pick(raw.lang, ['en', 'nl'], 'en'),
-    setup: { done: !!raw.setup?.done, step: Math.min(4, num(raw.setup?.step) ?? 0) },
+    setup: { done: !!raw.setup?.done, step: Math.min(4, num(raw.setup?.step) ?? 0), seen: !!raw.setup?.seen || !!raw.setup?.done || (num(raw.setup?.step) ?? 0) > 0 },
     profile: {
       name: str(p.name, 200), headline: str(p.headline, 400), about: str(p.about, 5000),
       roles: list(p.roles).filter((r) => r && typeof r === 'object').slice(0, 20).map((r) => ({
@@ -81,6 +83,8 @@ export function normalise(raw) {
     baseline: raw.baseline && typeof raw.baseline === 'object'
       ? { date: str(raw.baseline.date, 10), score: num(raw.baseline.score) ?? 0, connections: num(raw.baseline.connections) }
       : null,
+    toPaste: Object.fromEntries(['headline', 'about', 'role'].map((k) => [k, !!raw.toPaste?.[k]])),
+    lastExport: /^\d{4}-\d{2}-\d{2}$/.test(raw.lastExport) ? raw.lastExport : '',
   };
   for (const [k, v] of Object.entries(raw.log && typeof raw.log === 'object' ? raw.log : {})) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === 'string') s.log[k] = v.slice(0, 20);
