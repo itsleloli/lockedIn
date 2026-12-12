@@ -48,3 +48,12 @@ Eight reviewers looked at v1: two on comparable apps, two on Mac layout and deta
 - Shorter labels in English and Dutch.
 - Typing no longer redraws the screen. Checks and score update while you type, and a click or Tab right after typing lands.
 
+
+## Design round 3 (six reviewers: type, lesson layout, colour, critic, other screens, lesson copy)
+
+- Three surfaces: sidebar and lists are the desk, the pane you read or write in is lighter "paper".
+- Colours replaced with values that were measured: text 4.5:1, field borders 3:1, in light and dark.
+- A lesson is one reading column: summary, numbered points (rule in bold, why underneath), example, where it goes wrong, prompt builder, videos.
+- Every lesson point rewritten as a short rule plus an explanation, in English and Dutch.
+- Post day on Today has the draft and its checks in place. A done day says what comes next.
+- Wordmark: five bars for the five weekdays, the last one blue.

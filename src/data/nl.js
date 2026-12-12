@@ -244,7 +244,7 @@ export default {
   'ptab.voice': 'Stem',
   'ptab.goal': 'Doel',
   'ptab.data': 'Gegevens',
-  'learn.hasTool': 'met prompt',
+  'learn.hasTool': 'Prompt',
   'rail.week': 'Deze week',
   'rail.numbers': 'Cijfers',
   'plan.factsPane': 'Wat er gebeurde',
@@ -275,4 +275,7 @@ export default {
   'learn.group.start': 'Begin hier',
   'learn.watch': 'Kijken',
   'learn.source': 'De kaarten over netwerken, berichten en koffieafspraken volgen de gids "Linkedin Lockedin" van The Wealth Network, in onze eigen woorden herschreven. Profiel- en schrijfcontroles: zie Profiel → Gegevens.',
+  'learn.do': 'Wat je doet',
+  'today.nextUp': 'Hierna, {day}:',
+  'goal.intro': 'Tel je connecties van vandaag en kies een aantal dat haalbaar is.',
 };

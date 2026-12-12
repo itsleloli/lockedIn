@@ -244,7 +244,7 @@ export default {
   'ptab.voice': 'Voice',
   'ptab.goal': 'Goal',
   'ptab.data': 'Data',
-  'learn.hasTool': 'with prompt',
+  'learn.hasTool': 'Prompt',
   'rail.week': 'This week',
   'rail.numbers': 'Numbers',
   'plan.factsPane': 'What happened',
@@ -275,4 +275,7 @@ export default {
   'learn.group.start': 'Start here',
   'learn.watch': 'Watch',
   'learn.source': 'The cards on networking, messages and coffee chats follow the guide "Linkedin Lockedin" by The Wealth Network, rewritten in our own words. Profile and writing checks: see Profile → Data.',
+  'learn.do': 'What to do',
+  'today.nextUp': 'Next, {day}:',
+  'goal.intro': 'Count your connections today and pick a number you can reach.',
 };
