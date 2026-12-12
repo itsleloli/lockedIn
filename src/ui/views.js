@@ -563,6 +563,21 @@ function learnView(app) {
 
 // ---------- shell ----------
 
+// The parts of the open tab, listed under it in the sidebar. Today has no parts.
+function subnav(app, tab) {
+  const item = (on, label, attrs) => html`<button type="button" class="${on ? 'on' : ''}" aria-current="${on ? 'page' : 'false'}" ${raw(attrs)}>${label}</button>`;
+  const set = (path, val) => `data-act="set" data-path="${path}" data-val="${val}"`;
+  let items = [];
+  if (tab === 'plan') items = [['posts', 'plan.posts'], ['comment', 'plan.comment']].map(([val, key]) => item(app.ui.planView === val, t(key), set('ui.planView', val)));
+  if (tab === 'profile') items = ['goal', 'score', 'profile', 'voice', 'data'].map((val) => item(app.ui.profileView === val, t('ptab.' + val), set('ui.profileView', val)));
+  if (tab === 'learn') {
+    const now = (lessons.find((x) => x.id === app.ui.learn) || lessons[0]).group;
+    items = ['start', 'profile', 'content', 'network'].filter((g) => lessons.some((x) => x.group === g))
+      .map((g) => item(now === g, t('learn.group.' + g), `data-act="learn" data-arg="${lessons.find((x) => x.group === g).id}"`));
+  }
+  return items.length ? html`<div class="subnav">${items}</div>` : '';
+}
+
 function langSwitch(app) {
   return html`<div class="seg mini" role="group" aria-label="Language">${['en', 'nl'].map((l) => html`<button type="button" class="${app.state.lang === l ? 'on' : ''}" data-act="lang" data-arg="${l}">${l.toUpperCase()}</button>`)}</div>`;
 }
@@ -577,7 +592,6 @@ export function view(app) {
   if (!app.state.setup.done) return html`${setup(app)}${toast(app)}`;
   const view_ = { today: todayView, plan: planView, profile: profileView, learn: learnView }[app.ui.tab] || todayView;
   return html`<div class="shell"><aside class="side">${brand()}
-    <nav>${TABS.map((k) => html`<button type="button" class="nav ${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${icon(k)}<span>${t('tab.' + k)}</span></button>${k === 'plan' && app.ui.tab === 'plan' ? html`<div class="subnav">${[['posts', 'plan.posts'], ['comment', 'plan.comment']].map(([val, key]) =>
-      html`<button type="button" class="${app.ui.planView === val ? 'on' : ''}" aria-current="${app.ui.planView === val ? 'page' : 'false'}" data-act="set" data-path="ui.planView" data-val="${val}">${t(key)}</button>`)}</div>` : ''}`)}</nav>
+    <nav>${TABS.map((k) => html`<button type="button" class="nav ${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${icon(k)}<span>${t('tab.' + k)}</span></button>${app.ui.tab === k ? subnav(app, k) : ''}`)}</nav>
     <div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>${view_(app)}</div>${toast(app)}`;
 }
