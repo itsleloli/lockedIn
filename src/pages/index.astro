@@ -1,0 +1,21 @@
+---
+import '../styles/app.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Fix your LinkedIn profile in one hour, then grow your network in five minutes a day. Free, private, no account." />
+    <link rel="icon" href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/favicon.svg`} type="image/svg+xml" />
+    <title>LockedIn</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript><p style="padding:2rem;font-family:system-ui">LockedIn needs JavaScript: it runs fully in your browser and stores nothing anywhere else.</p></noscript>
+    <script>
+      import '../ui/main.js';
+    </script>
+  </body>
+</html>

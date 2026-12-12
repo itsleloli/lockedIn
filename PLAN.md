@@ -1,0 +1,37 @@
+# LockedIn: plan
+
+## What v1 is
+
+One setup hour, then one five-minute task a day, for a student or starter under 500 connections.
+
+| Part | What it does |
+|---|---|
+| Setup (5 steps) | Profile in → how you write → score and first three fixes → goal, people, topics → your week |
+| Today | One task per weekday (Mon plan, Tue comment, Wed post, Thu comment, Fri invite and numbers), streak, connections, score, the line to the goal |
+| Plan | Four weeks of posts, one a week: idea → notes → prompt → draft → checks → posted. A comment tool. |
+| Profile | The 13-check score with a fix per check, rewrite suggestions with Use this / Undo, your voice, goal, data file, feedback message |
+| Learn | Twelve cards; the five networking ones have a prompt builder |
+
+## Decisions (from the design round, 12 Dec 2026)
+
+- New app, own repo. The two Maxers stay as reference until v1 is live, then get archived.
+- No AI in the app and no server: prompts go to the user's own chatbot, the app checks what is pasted back.
+- Never automates LinkedIn. Profile import runs through the user's chatbot (PDF or their own browser assistant) or by hand.
+- Free, for friends first. Laptop only. English and Dutch.
+- Not in v1: a People list, the CV maker.
+- Done when five friends finished setup and two weeks of daily tasks, with before and after score and connections and one line of feedback each.
+
+## Built
+
+- [x] Score rules, draft checks, prompt builders, importer, plan logic, with tests
+- [x] Setup path, Today, Plan, Profile, Learn
+- [x] English and Dutch, light and dark
+- [x] Export and import of the data file, reset, feedback message
+
+## Next
+
+- [ ] Use it for real for one week (own profile, real chatbot) and fix what reads badly
+- [ ] Tune the score rules against about 15 real profiles (10 large accounts, 5 strong starters); patterns only, no names in the repo
+- [ ] Put it online (GitHub Pages or similar) and decide the address
+- [ ] Hand it to five friends; collect the feedback messages after two weeks
+- [ ] Later: CV maker, People list, changing the weekday rhythm
