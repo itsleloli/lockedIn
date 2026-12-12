@@ -99,8 +99,8 @@ export function searchLinks(reach) {
     links.push({ label: [role, extra].filter(Boolean).join(' · '), url: base + encodeURIComponent([role, extra].filter(Boolean).join(' ')) });
   }
   if (reach.school.trim()) {
-    const q = [reach.school.trim(), reach.field.trim()].filter(Boolean).join(' ');
-    links.push({ label: q.replace(' ', ' · '), url: base + encodeURIComponent(q) });
+    const parts = [reach.school.trim(), reach.field.trim()].filter(Boolean);
+    links.push({ label: parts.join(' · '), url: base + encodeURIComponent(parts.join(' ')) });
   }
   if (!links.length && reach.field.trim()) links.push({ label: reach.field.trim(), url: base + encodeURIComponent(reach.field.trim()) });
   return links;

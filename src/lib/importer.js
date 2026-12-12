@@ -42,6 +42,7 @@ export function parseProfileBlock(text) {
     skills: arr(src.skills).map((x) => clean(typeof x === 'string' ? x : x?.name)).filter(Boolean),
   };
   const found = [];
+  if (profile.name) found.push('name');
   if (profile.headline) found.push('headline');
   if (profile.about) found.push('about');
   if (profile.roles.length) found.push(['roles', profile.roles.length]);

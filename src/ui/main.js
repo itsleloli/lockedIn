@@ -16,7 +16,7 @@ const root = document.getElementById('app');
 export const app = {
   state: load(),
   ui: {
-    tab: 'today', planView: 'posts', postId: null, fix: null, learn: null, editProfile: false,
+    tab: 'today', planView: 'posts', profileView: 'score', postId: null, fix: null, learn: null, editProfile: false,
     importText: '', importResult: null, suggestion: {}, comment: { post: '', relation: 'stranger', note: '', draft: '' },
     tool: {}, feedback: '', confirmReset: false, toast: null,
   },
@@ -27,7 +27,7 @@ let toastTimer;
 function toast(msg, undo) {
   clearTimeout(toastTimer);
   app.ui.toast = { msg, undo };
-  toastTimer = setTimeout(() => { app.ui.toast = null; render(); }, undo ? 9000 : 3500);
+  toastTimer = setTimeout(() => { app.ui.toast = null; render(); }, undo ? 6000 : 3000);
 }
 
 // Keeps the weekly bookkeeping in place: four post slots and a row for this week's numbers.
@@ -42,21 +42,24 @@ function commit() {
   if (!save(app.state)) toast(t('error.save'));
 }
 
-// Re-renders and puts the cursor back where it was.
+// Re-renders and puts the cursor and the scroll position of every pane back where they were.
 export function render() {
   setLang(app.state.lang);
   document.documentElement.lang = app.state.lang;
   const active = document.activeElement;
   const key = active?.dataset?.bind;
   const pos = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
-  const scroll = window.scrollY;
+  const scrolls = [...root.querySelectorAll('.content, .pane')].map((el) => el.scrollTop);
+  const where = `${app.state.setup.done}|${app.state.setup.step}|${app.ui.tab}|${app.ui.profileView}|${app.ui.planView}`;
   try {
     root.innerHTML = view(app).toString();
   } catch (err) {
     // One broken screen must not take the data with it.
     console.error(err);
-    root.innerHTML = `<div class="page"><div class="card"><h2>${tr('error.screen')}</h2><p class="muted">${tr('error.screenHelp')}</p><button class="btn" data-act="tab" data-arg="today">${tr('error.back')}</button></div></div>`;
+    root.innerHTML = `<div class="shell"><section class="screen"><div class="content pad"><h2>${tr('error.screen')}</h2><p class="muted">${tr('error.screenHelp')}</p><div><button class="btn" data-act="tab" data-arg="today">${tr('error.back')}</button></div></div></section></div>`;
   }
+  if (where === render.where) root.querySelectorAll('.content, .pane').forEach((el, i) => { el.scrollTop = scrolls[i] || 0; });
+  render.where = where;
   if (key) {
     const el = root.querySelector(`[data-bind="${CSS.escape(key)}"]`);
     if (el) {
@@ -64,8 +67,24 @@ export function render() {
       if (pos) { try { el.setSelectionRange(pos[0], pos[1]); } catch { /* not a text field */ } }
     }
   }
-  window.scrollTo(0, scroll);
 }
+
+// While someone types, only the parts that are computed from the text (checks, score change,
+// list titles, the rail) are refreshed. Fields and buttons stay in place, so a click or a Tab
+// right after typing always lands.
+function refreshLive() {
+  let fresh;
+  try {
+    fresh = document.createElement('div');
+    fresh.innerHTML = view(app).toString();
+  } catch { return; }
+  root.querySelectorAll('[data-live]').forEach((el) => {
+    const next = fresh.querySelector(`[data-live="${CSS.escape(el.dataset.live)}"]`);
+    if (next && next.innerHTML !== el.innerHTML && !el.contains(document.activeElement)) el.innerHTML = next.innerHTML;
+  });
+}
+let liveTimer;
+const queueLive = () => { clearTimeout(liveTimer); liveTimer = setTimeout(refreshLive, 180); };
 
 const scope = (path) => (path.startsWith('ui.') ? [app, path] : [app.state, path]);
 
@@ -84,13 +103,20 @@ root.addEventListener('input', (e) => {
   if (!path.startsWith('ui.')) commit();
   const counter = root.querySelector(`[data-count="${CSS.escape(el.dataset.bind)}"]`);
   if (counter) counter.textContent = String(el.value.length);
+  queueLive();
 });
 
-// Derived parts of the page (score, checks, prompts) refresh when a field is left.
 root.addEventListener('change', (e) => {
-  if (e.target.dataset?.bind) render();
+  // A tick box changes the score at once; text fields are handled while typing.
+  if (e.target.type === 'checkbox' && e.target.dataset?.bind) render();
   if (e.target.dataset?.act === 'importFile') actions.importFile(e.target);
 });
+
+// A fold the user opened stays open across re-renders.
+root.addEventListener('toggle', (e) => { if (e.target.dataset?.fold) app.ui[e.target.dataset.fold] = e.target.open; }, true);
+
+// A pending refresh must not move things between pressing and releasing the mouse.
+root.addEventListener('pointerdown', () => clearTimeout(liveTimer));
 
 root.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-act]');
@@ -108,7 +134,7 @@ function snapshot() {
 }
 
 const actions = {
-  tab(_, arg) { app.ui.tab = arg; app.ui.postId = null; app.ui.fix = null; window.scrollTo(0, 0); },
+  tab(_, arg) { app.ui.tab = arg; },
   set(el) {
     const [obj, path] = scope(el.dataset.path);
     put(obj, path, el.dataset.val);
@@ -118,7 +144,6 @@ const actions = {
   step(_, arg) {
     app.state.setup.step = Math.max(0, Math.min(4, app.state.setup.step + Number(arg)));
     commit();
-    window.scrollTo(0, 0);
   },
   finishSetup() {
     const s = app.state;
@@ -128,7 +153,7 @@ const actions = {
     if (!s.baseline) s.baseline = { date: app.date, score: scoreProfile(s.profile, false).total, connections: s.goal.start };
     commit();
     app.ui.tab = 'today';
-    window.scrollTo(0, 0);
+    app.ui.fix = null;
   },
   async copy(el, arg) {
     const text = arg === 'feedback' ? feedbackText(app) : promptFor(app, arg);
@@ -165,7 +190,7 @@ const actions = {
     app.state.profile.ticks[arg] = !app.state.profile.ticks[arg];
     commit();
   },
-  fix(_, arg) { app.ui.fix = app.ui.fix === arg ? null : arg; },
+  fix(_, arg) { app.ui.fix = arg; },
   useSuggestion(_, arg) {
     const text = (app.ui.suggestion[arg] || '').trim();
     if (!text) return;
@@ -177,17 +202,17 @@ const actions = {
     } else p[arg] = text;
     app.ui.suggestion[arg] = '';
     commit();
-    toast(t('toast.used'), undo);
+    toast(t('toast.used'), () => { undo(); app.ui.suggestion[arg] = text; });
   },
   discardSuggestion(_, arg) { app.ui.suggestion[arg] = ''; },
   done(_, arg) {
     const undo = snapshot();
     app.state.log[app.date] = arg || taskFor(app.date);
+    app.ui.comment = { post: '', relation: 'stranger', note: '', draft: '' };
     commit();
     toast(t('toast.done'), undo);
   },
-  openPost(_, arg) { app.ui.tab = 'plan'; app.ui.planView = 'posts'; app.ui.postId = arg; window.scrollTo(0, 0); },
-  closePost() { app.ui.postId = null; },
+  openPost(_, arg) { app.ui.tab = 'plan'; app.ui.planView = 'posts'; app.ui.postId = arg; },
   posted(_, arg) {
     const post = app.state.posts.find((p) => p.id === arg);
     if (!post) return;
@@ -205,9 +230,7 @@ const actions = {
     toast(t('toast.tidied'), () => { put(obj, path, before); if (!path.startsWith('ui.')) commit(); });
   },
   clearComment() { app.ui.comment = { post: '', relation: app.ui.comment.relation, note: '', draft: '' }; },
-  learn(_, arg) { app.ui.learn = app.ui.learn === arg ? null : arg; },
-  goLesson(_, arg) { app.ui.tab = 'learn'; app.ui.learn = arg; window.scrollTo(0, 0); },
-  editProfile() { app.ui.editProfile = !app.ui.editProfile; },
+  learn(_, arg) { app.ui.learn = arg; },
   undo() {
     const u = app.ui.toast?.undo;
     app.ui.toast = null;
@@ -234,12 +257,18 @@ const actions = {
     app.ui.confirmReset = false;
     app.ui.tab = 'today';
     commit();
-    window.scrollTo(0, 0);
   },
 };
 
 if (app.state.setup.done) housekeeping();
 // The streak and "today" should follow the calendar when the tab stays open overnight.
-setInterval(() => { if (today() !== app.date) { app.date = today(); housekeeping(); render(); } }, 60000);
+setInterval(() => {
+  if (today() === app.date) return;
+  app.date = today();
+  app.ui.toast = null;
+  app.ui.comment = { post: '', relation: 'stranger', note: '', draft: '' };
+  housekeeping();
+  render();
+}, 60000);
 render();
 

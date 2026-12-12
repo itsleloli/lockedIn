@@ -32,13 +32,17 @@ const copyBtn = (arg, label, cls = 'btn primary') => html`<button type="button" 
 function tip(id) {
   const l = lesson(id);
   if (!l) return '';
-  return html`<details class="tip"><summary>${t('tip.how')}: ${pick(l.title)}</summary>
+  return html`<details class="tip"><summary>${t('tip.how')}</summary>
     <ul>${pick(l.points).map((p) => html`<li>${p}</li>`)}</ul>
     <p class="example"><span class="tag">${t('learn.example')}</span> ${pick(l.example)}</p></details>`;
 }
 
 // The checks on a pasted draft. bind is where the text lives, so "Clean up" can change it.
 function checks(text, kind, bind) {
+  return html`<div data-live="checks:${bind}">${checksBody(text, kind, bind)}</div>`;
+}
+
+function checksBody(text, kind, bind) {
   if (!String(text || '').trim()) return '';
   const flags = check(text, kind);
   const s = stats(text);
@@ -51,24 +55,32 @@ function checks(text, kind, bind) {
   </div>`;
 }
 
-function ring(score, size = 132) {
-  const r = 54, c = 2 * Math.PI * r;
-  return html`<svg class="ring" width="${size}" height="${size}" viewBox="0 0 132 132" role="img" aria-label="${t('score.aria', { n: score })}">
-    <circle cx="66" cy="66" r="${r}" class="ring-track"/><circle cx="66" cy="66" r="${r}" class="ring-fill" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - score / 100)}" transform="rotate(-90 66 66)"/>
-    <text x="66" y="64" text-anchor="middle" class="ring-num">${score}</text><text x="66" y="84" text-anchor="middle" class="ring-sub">${t('score.of100')}</text></svg>`;
-}
+const ICON = {
+  today: '<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/><circle cx="8" cy="8" r="2.8"/>',
+  plan: '<rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.2 1.6v2.6M10.8 1.6v2.6"/>',
+  profile: '<circle cx="8" cy="5.6" r="2.7"/><path d="M2.6 14c.5-2.7 2.7-4.2 5.4-4.2s4.9 1.5 5.4 4.2"/>',
+  learn: '<path d="M8 4.2C6.5 3 4.5 2.600 2 2.800v9.700c2.5-.2 4.5.2 6 1.4 1.5-1.2 3.5-1.600 6-1.4V2.800c-2.5-.2-4.5.2-6 1.4zM8 4.2v9.700"/>',
+  check: '<path d="M3.2 8.4l3.100 3.100 6.5-7"/>',
+  chev: '<path d="M6 3.5L10.5 8 6 12.5"/>',
+  lock: '<rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.2 7V5a2.800 2.800 0 0 1 5.600 0v2"/>',
+};
+const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`);
 
 function chart(app) {
   const c = chartSeries(app.state.goal, app.state.counts);
-  if (!c) return html`<p class="muted">${t('chart.empty')}</p>`;
-  const W = 640, H = 170, pad = 14, span = Math.max(1, c.top - c.bottom);
-  const x = (v) => pad + Math.min(1, v) * (W - pad * 2);
-  const y = (v) => H - pad - ((v - c.bottom) / span) * (H - pad * 2);
+  if (!c) return html`<p class="muted small">${t('chart.empty')}</p>`;
+  const W = 320, H = 150, L = 34, R = 10, T = 12, B = 22, span = Math.max(1, c.top - c.bottom);
+  const x = (v) => L + Math.min(1, v) * (W - L - R);
+  const y = (v) => H - B - ((v - c.bottom) / span) * (H - T - B);
   const line = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.x).toFixed(1)} ${y(p.y).toFixed(1)}`).join(' ');
+  const last = c.actual[c.actual.length - 1];
+  const g = app.state.goal;
   return html`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${t('chart.aria')}">
+    ${[c.bottom, (c.bottom + c.top) / 2, c.top].map((v) => html`<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="chart-grid"/><text x="${L - 6}" y="${y(v) + 3.5}" text-anchor="end" class="chart-label">${Math.round(v)}</text>`)}
+    <text x="${L}" y="${H - 5}" class="chart-label">${pretty(g.startDate, getLang())}</text><text x="${W - R}" y="${H - 5}" text-anchor="end" class="chart-label">${pretty(g.date, getLang())}</text>
     <path d="${line(c.plan)}" class="chart-plan"/><path d="${line(c.actual)}" class="chart-actual"/>
-    ${c.actual.map((p) => html`<circle cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="4" class="chart-dot"/>`)}
-  </svg><div class="chart-legend"><span><i class="key actual"></i>${t('chart.you')}</span><span><i class="key plan"></i>${t('chart.plan')}</span><span class="muted">${app.state.goal.start} → ${app.state.goal.target}</span></div>`;
+    ${c.actual.length > 1 ? html`<circle cx="${x(last.x).toFixed(1)}" cy="${y(last.y).toFixed(1)}" r="3" class="chart-dot"/><text x="${(x(last.x) + 7).toFixed(1)}" y="${(y(last.y) + 4).toFixed(1)}" class="chart-value">${last.y}</text>` : ''}
+  </svg>`;
 }
 
 // ---------- prompts and messages (used by the copy buttons) ----------
@@ -118,45 +130,48 @@ export function feedbackText(app) {
   ].join('\n');
 }
 
-// ---------- profile form and score ----------
+// ---------- shared building blocks ----------
+
+// A screen: a toolbar with the title, then content that fills the window. The window itself never scrolls.
+function screen(title, sub, tools, body, cls = '') {
+  return html`<section class="screen"><header class="toolbar"><div class="titles"><h1>${title}</h1>${sub ? html`<span class="sub">${sub}</span>` : ''}</div><div class="tools">${tools || ''}</div></header><div class="content ${cls}">${body}</div></section>`;
+}
 
 function importBox(app) {
   const r = app.ui.importResult;
   const found = r?.found?.map((f) => (Array.isArray(f) ? t('import.n.' + f[0], { n: f[1] }) : t('import.' + f))).join(', ');
-  return html`<div class="card">
-    <h3>${t('import.title')}</h3>
-    <ol class="steps">
-      <li><strong>${t('import.s1')}</strong><span>${t('import.s1b')}</span></li>
-      <li><strong>${t('import.s2')}</strong><span>${t('import.s2b')}</span><div>${copyBtn('import', t('import.copy'), 'btn')}</div></li>
-      <li><strong>${t('import.s3')}</strong>
-        <textarea data-bind="ui.importText" rows="4" placeholder="${t('import.ph')}">${app.ui.importText}</textarea>
-        <div class="row"><button type="button" class="btn primary" data-act="readImport">${t('import.read')}</button>
-        ${r?.error ? html`<span class="warn">${t('import.err.' + r.error)}</span>` : ''}${found ? html`<span class="ok">${t('import.found')} ${found}. ${t('import.review')}</span>` : ''}</div></li>
-    </ol>
-    <p class="muted small">${t('import.byhand')}</p>
+  return html`<div class="split import">
+    <div class="stack"><h3>${t('import.title')}</h3><p class="muted">${t('import.s1')}</p><div>${copyBtn('import', t('import.copy'), 'btn')}</div></div>
+    <div class="stack"><label class="field"><span class="label">${t('import.s3')}</span><textarea data-bind="ui.importText" rows="4" placeholder="${t('import.ph')}">${app.ui.importText}</textarea></label>
+      <div class="row"><button type="button" class="btn primary" data-act="readImport">${t('import.read')}</button>
+      ${r?.error ? html`<span class="warn">${t('import.err.' + r.error)}</span>` : ''}${found ? html`<span class="ok">${t('import.found')} ${found}. ${t('import.review')}</span>` : ''}</div></div>
   </div>`;
 }
 
 function profileForm(app) {
   const p = app.state.profile;
-  return html`<div class="card form">
-    <div class="grid2">${field(t('f.name'), 'profile.name', p.name, { max: 200 })}<span></span></div>
-    ${field(t('f.headline'), 'profile.headline', p.headline, { area: 2, count: 220, ph: t('f.headline.ph') })}
-    ${field(t('f.about'), 'profile.about', p.about, { area: 8, count: true, hint: t('f.about.hint') })}
-    <h4>${t('f.experience')}</h4><p class="muted small">${t('f.experience.hint')}</p>
-    ${p.roles.map((r, i) => html`<div class="sub">
-      <div class="grid3">${field(t('f.role.title'), `profile.roles.${i}.title`, r.title)}${field(t('f.role.company'), `profile.roles.${i}.company`, r.company)}${field(t('f.role.period'), `profile.roles.${i}.period`, r.period, { ph: t('f.period.ph') })}</div>
-      ${field(t('f.role.text'), `profile.roles.${i}.text`, r.text, { area: 4 })}
-      <button type="button" class="link quiet" data-act="removeRow" data-arg="roles" data-i="${i}">${t('f.remove')}</button></div>`)}
-    <button type="button" class="btn small" data-act="addRow" data-arg="roles">${t('f.role.add')}</button>
-    <h4>${t('f.education')}</h4>
-    ${p.education.map((e, i) => html`<div class="sub">
-      <div class="grid3">${field(t('f.edu.school'), `profile.education.${i}.school`, e.school)}${field(t('f.edu.degree'), `profile.education.${i}.degree`, e.degree)}${field(t('f.role.period'), `profile.education.${i}.period`, e.period, { ph: t('f.period.ph') })}</div>
-      <button type="button" class="link quiet" data-act="removeRow" data-arg="education" data-i="${i}">${t('f.remove')}</button></div>`)}
-    <button type="button" class="btn small" data-act="addRow" data-arg="education">${t('f.edu.add')}</button>
-    ${field(t('f.skills'), 'profile.skills', p.skills.join(', '), { kind: 'list', hint: t('f.skills.hint') })}
-    <h4>${t('f.ticks')}</h4><p class="muted small">${t('f.ticks.hint')}</p>
-    <div class="ticks">${Object.keys(p.ticks).map((k) => html`<label class="tick"><input type="checkbox" data-bind="profile.ticks.${k}" ${p.ticks[k] ? raw('checked') : ''}><span>${t('tick.' + k)}</span></label>`)}</div>
+  return html`<div class="split form">
+    <div class="stack">
+      ${field(t('f.name'), 'profile.name', p.name, { max: 200 })}
+      ${field(t('f.headline'), 'profile.headline', p.headline, { area: 2, count: 220, ph: t('f.headline.ph') })}
+      ${field(t('f.about'), 'profile.about', p.about, { area: 9, count: true })}
+      ${field(t('f.skills'), 'profile.skills', p.skills.join(', '), { kind: 'list', hint: t('f.skills.hint') })}
+      <h4>${t('f.ticks')}</h4>
+      <div class="ticks">${Object.keys(p.ticks).map((k) => html`<label class="tick"><input type="checkbox" data-bind="profile.ticks.${k}" ${p.ticks[k] ? raw('checked') : ''}><span>${t('tick.' + k)}</span></label>`)}</div>
+    </div>
+    <div class="stack">
+      <h4>${t('f.experience')}</h4><p class="muted small">${t('f.experience.hint')}</p>
+      ${p.roles.map((r, i) => html`<div class="entry">
+        <div class="grid3">${field(t('f.role.title'), `profile.roles.${i}.title`, r.title)}${field(t('f.role.company'), `profile.roles.${i}.company`, r.company)}${field(t('f.role.period'), `profile.roles.${i}.period`, r.period, { ph: t('f.period.ph') })}</div>
+        ${field(t('f.role.text'), `profile.roles.${i}.text`, r.text, { area: 3 })}
+        <button type="button" class="link quiet" data-act="removeRow" data-arg="roles" data-i="${i}">${t('f.remove')}</button></div>`)}
+      <div><button type="button" class="btn" data-act="addRow" data-arg="roles">${t('f.role.add')}</button></div>
+      <h4>${t('f.education')}</h4>
+      ${p.education.map((e, i) => html`<div class="entry">
+        <div class="grid3">${field(t('f.edu.school'), `profile.education.${i}.school`, e.school)}${field(t('f.edu.degree'), `profile.education.${i}.degree`, e.degree)}${field(t('f.role.period'), `profile.education.${i}.period`, e.period, { ph: t('f.period.ph') })}</div>
+        <button type="button" class="link quiet" data-act="removeRow" data-arg="education" data-i="${i}">${t('f.remove')}</button></div>`)}
+      <div><button type="button" class="btn" data-act="addRow" data-arg="education">${t('f.edu.add')}</button></div>
+    </div>
   </div>`;
 }
 
@@ -165,81 +180,78 @@ const PART_LESSON = { headline: 'headline', aboutOpen: 'about', aboutBody: 'abou
 function fixPanel(app, part) {
   const s = app.state;
   const section = TEXT_PARTS[part.id];
-  const intro = html`<ul class="misses">${part.misses.map((m) => html`<li>${t('miss.' + m)}</li>`)}</ul>`;
+  const head = html`<div class="detail-head"><h2>${t('part.' + part.id)}</h2><span class="pts">${part.points} / ${part.max}</span></div>`;
+  if (part.points === part.max) return html`${head}<p class="ok">${t('fix.full')}</p>`;
+  const misses = html`<ul class="misses">${part.misses.map((m) => html`<li>${t('miss.' + m)}</li>`)}</ul>`;
   if (!section) {
     const isTick = part.id in s.profile.ticks;
-    return html`<div class="fix">${intro}<p>${t('how.' + part.id)}</p>${PART_LESSON[part.id] ? tip(PART_LESSON[part.id]) : ''}
-      ${isTick ? html`<button type="button" class="btn" data-act="tick" data-arg="${part.id}">${t('fix.tick')}</button>` : part.id === 'activity' ? '' : html`<button type="button" class="btn" data-act="editProfile">${t('fix.openForm')}</button>`}</div>`;
+    return html`${head}${misses}<p class="prose">${t('how.' + part.id)}</p>${PART_LESSON[part.id] ? tip(PART_LESSON[part.id]) : ''}
+      <div>${isTick ? html`<button type="button" class="btn primary" data-act="tick" data-arg="${part.id}">${t('fix.tick')}</button>` : part.id === 'activity' ? '' : html`<button type="button" class="btn" data-act="set" data-path="ui.profileView" data-val="profile">${t('fix.openForm')}</button>`}</div>`;
   }
   const current = section === 'role' ? s.profile.roles[0]?.text || '' : s.profile[section];
   const suggestion = app.ui.suggestion[section] || '';
-  let compare = '';
-  if (suggestion.trim()) {
-    const trial = JSON.parse(JSON.stringify(s.profile));
-    if (section === 'role') { if (!trial.roles.length) trial.roles.push({ title: '', company: '', period: '', text: '' }); trial.roles[0].text = suggestion.trim(); } else trial[section] = suggestion.trim();
-    const active = activeLastWeek(s.log, app.date);
-    const before = scoreProfile(s.profile, active).total, after = scoreProfile(trial, active).total;
-    compare = html`<div class="compare"><div><span class="tag">${t('fix.now')}</span><p>${current || t('fix.emptyNow')}</p></div><div><span class="tag accent">${t('fix.new')}</span><p>${suggestion.trim()}</p></div></div>
-      ${checks(suggestion, 'profile', `ui.suggestion.${section}`)}
-      <div class="row"><button type="button" class="btn primary" data-act="useSuggestion" data-arg="${section}">${t('fix.use')}</button>
+  const trial = JSON.parse(JSON.stringify(s.profile));
+  if (section === 'role') { if (!trial.roles.length) trial.roles.push({ title: '', company: '', period: '', text: '' }); trial.roles[0].text = suggestion.trim(); } else trial[section] = suggestion.trim();
+  const active = activeLastWeek(s.log, app.date);
+  const before = scoreProfile(s.profile, active).total, after = scoreProfile(trial, active).total;
+  return html`${head}${misses}
+    <div class="row">${copyBtn('rewrite:' + section, t('fix.copy'), 'btn')}${tip(PART_LESSON[part.id])}</div>
+    <div class="compare"><div class="stack"><span class="label">${t('fix.now')}</span><p class="quote">${current || t('fix.emptyNow')}</p></div>
+      <div class="stack"><label class="field"><span class="label">${t('fix.s2')}</span><textarea data-bind="ui.suggestion.${section}" rows="${section === 'headline' ? 3 : 8}" placeholder="${t('fix.ph')}">${suggestion}</textarea></label>
+      ${checks(suggestion, 'profile', `ui.suggestion.${section}`)}</div></div>
+    <div class="row" data-live="delta:${section}">${suggestion.trim() ? html`<button type="button" class="btn primary" data-act="useSuggestion" data-arg="${section}">${t('fix.use')}</button>
       <span class="${after > before ? 'ok' : 'muted'}">${t('fix.delta', { a: before, b: after })}</span>
-      <button type="button" class="link quiet push" data-act="discardSuggestion" data-arg="${section}">${t('fix.discard')}</button></div>`;
-  }
-  return html`<div class="fix">${intro}${tip(PART_LESSON[part.id])}
-    <ol class="steps"><li><strong>${t('fix.s1')}</strong><div>${copyBtn('rewrite:' + section, t('fix.copy'), 'btn')}</div></li>
-    <li><strong>${t('fix.s2')}</strong><textarea data-bind="ui.suggestion.${section}" rows="${section === 'headline' ? 2 : 6}" placeholder="${t('fix.ph')}">${suggestion}</textarea></li></ol>
-    ${compare}</div>`;
+      <button type="button" class="link quiet push" data-act="discardSuggestion" data-arg="${section}">${t('fix.discard')}</button>` : ''}</div>`;
 }
 
-function scoreCard(app, limit) {
+// The score as a list on the left and the selected check on the right.
+function scoreSplit(app, limit) {
   const s = app.state;
   const res = scoreProfile(s.profile, activeLastWeek(s.log, app.date));
   const list = limit ? res.fixes.slice(0, limit) : res.parts;
-  return html`<div class="card score">
-    <div class="score-head">${ring(res.total)}<div><h3>${t(res.total >= 80 ? 'score.high' : res.total >= 50 ? 'score.mid' : 'score.low')}</h3>
-      <p class="muted">${t('score.how')}</p>${s.baseline && s.baseline.score !== res.total ? html`<p class="ok">${t('score.since', { a: s.baseline.score, b: res.total })}</p>` : ''}</div></div>
-    <h4>${limit ? t('score.top', { n: list.length }) : t('score.all')}</h4>
-    <div class="list">${list.map((part) => html`<div class="item ${app.ui.fix === part.id ? 'open' : ''}">
-      <button type="button" class="item-head" data-act="fix" data-arg="${part.id}" aria-expanded="${app.ui.fix === part.id}">
-        <span class="dot ${part.points === part.max ? 'full' : part.points ? 'half' : 'none'}"></span><span class="grow">${t('part.' + part.id)}</span>
-        <span class="pts">${part.points} / ${part.max}</span><span class="chev" aria-hidden="true">›</span></button>
-      ${app.ui.fix === part.id ? (part.points === part.max ? html`<div class="fix"><p class="ok">${t('fix.full')}</p></div>` : fixPanel(app, part)) : ''}</div>`)}</div>
-    ${limit && !res.fixes.length ? html`<p class="ok">${t('score.nothing')}</p>` : ''}
+  const selected = list.find((p) => p.id === app.ui.fix) || list.find((p) => p.points < p.max) || list[0];
+  return html`<div class="master">
+    <div class="pane list-pane"><div class="score-head"><div class="score-num"><strong>${res.total}</strong><span>${t('score.of100')}</span></div>
+      <div class="bar-track" role="img" aria-label="${t('score.aria', { n: res.total })}"><i style="width:${res.total}%"></i></div>
+      <p class="muted small">${s.baseline && s.baseline.score !== res.total ? t('score.since', { a: s.baseline.score, b: res.total }) : t('score.how')}</p></div>
+      <h4 class="list-title">${limit ? t('score.setupTop') : t('score.all')}</h4>
+      <div class="rows">${list.map((part) => html`<button type="button" class="rowbtn ${selected?.id === part.id ? 'on' : ''}" data-act="fix" data-arg="${part.id}">
+        <span class="dot ${part.points === part.max ? 'full' : part.points ? 'half' : 'none'}"></span><span class="grow">${t('part.' + part.id)}</span><span class="pts">${part.points}/${part.max}</span></button>`)}</div>
+      ${limit && !res.fixes.length ? html`<p class="ok">${t('score.nothing')}</p>` : ''}</div>
+    <div class="pane detail">${selected ? fixPanel(app, selected) : html`<p class="muted">${t('fix.pick')}</p>`}</div>
   </div>`;
 }
 
 function voiceForm(app) {
   const v = app.state.voice;
-  return html`<div class="card form">
-    <p class="muted">${t('voice.intro')}</p>
-    ${[0, 1, 2].map((i) => field(t('voice.sample', { n: i + 1 }), `voice.samples.${i}`, v.samples[i], { area: 4, ph: t('voice.ph.' + i) }))}
+  return html`<div class="stack wide"><p class="muted prose">${t('voice.intro')}</p>
+    <div class="grid3">${[0, 1, 2].map((i) => field(t('voice.sample', { n: i + 1 }), `voice.samples.${i}`, v.samples[i], { area: 9, ph: t('voice.ph.' + i) }))}</div>
     <div class="grid3"><div class="field"><span class="label">${t('voice.tone')}</span>${seg('voice.tone', v.tone, [['casual', t('voice.casual')], ['neutral', t('voice.neutral')], ['formal', t('voice.formal')]])}</div>
     <div class="field"><span class="label">${t('voice.emoji')}</span>${seg('voice.emoji', v.emoji, [['none', t('voice.emoji.none')], ['some', t('voice.emoji.some')]])}</div>
     <div class="field"><span class="label">${t('voice.lang')}</span>${seg('voice.postLang', v.postLang, [['en', 'English'], ['nl', 'Nederlands'], ['both', t('voice.both')]])}</div></div>
-    ${field(t('voice.never'), 'voice.never', v.never, { ph: t('voice.never.ph') })}
-  </div>`;
+    <div class="half">${field(t('voice.never'), 'voice.never', v.never, { ph: t('voice.never.ph') })}</div></div>`;
 }
 
 function goalForm(app) {
   const s = app.state;
   const pr = progress(s.goal, s.counts, app.date);
-  return html`<div class="card form">
-    <h3>${t('goal.title')}</h3>
-    <div class="grid3">${field(t('goal.now'), 'goal.start', s.goal.start, { kind: 'num', ph: t('goal.now.ph') })}${field(t('goal.target'), 'goal.target', s.goal.target, { kind: 'num' })}${field(t('goal.date'), 'goal.date', s.goal.date, { type: 'date' })}</div>
-    ${pr.pace ? html`<p class="ok">${t('goal.pace', { n: pr.pace })}</p>` : html`<p class="muted small">${t('goal.hint')}</p>`}
-    <h3>${t('reach.title')}</h3><p class="muted">${t('reach.intro')}</p>
-    <div class="grid2">${field(t('reach.roles'), 'reach.roles', s.reach.roles, { ph: t('reach.roles.ph') })}${field(t('reach.field'), 'reach.field', s.reach.field, { ph: t('reach.field.ph') })}
-    ${field(t('reach.school'), 'reach.school', s.reach.school)}${field(t('reach.place'), 'reach.place', s.reach.place)}</div>
-    <h3>${t('topics.title')}</h3><p class="muted">${t('topics.intro')}</p>
-    <div class="grid3">${[0, 1, 2].map((i) => field(t('topics.n', { n: i + 1 }), `topics.${i}`, s.topics[i], { ph: t('topics.ph.' + i), max: 120 }))}</div>
+  return html`<div class="grid3 wide tops">
+    <div class="stack"><h3>${t('goal.title')}</h3>
+      ${field(t('goal.now'), 'goal.start', s.goal.start, { kind: 'num', ph: t('goal.now.ph') })}${field(t('goal.target'), 'goal.target', s.goal.target, { kind: 'num' })}${field(t('goal.date'), 'goal.date', s.goal.date, { type: 'date' })}
+      <p class="small" data-live="pace">${pr.pace ? html`<span class="ok">${t('goal.pace', { n: pr.pace })}</span>` : html`<span class="muted">${t('goal.hint')}</span>`}</p></div>
+    <div class="stack"><h3>${t('reach.title')}</h3><p class="muted small">${t('reach.intro')}</p>
+      ${field(t('reach.roles'), 'reach.roles', s.reach.roles, { ph: t('reach.roles.ph') })}${field(t('reach.field'), 'reach.field', s.reach.field, { ph: t('reach.field.ph') })}
+      ${field(t('reach.school'), 'reach.school', s.reach.school)}${field(t('reach.place'), 'reach.place', s.reach.place)}</div>
+    <div class="stack"><h3>${t('topics.title')}</h3><p class="muted small">${t('topics.intro')}</p>
+      ${[0, 1, 2].map((i) => field(t('topics.n', { n: i + 1 }), `topics.${i}`, s.topics[i], { ph: t('topics.ph.' + i), max: 120 }))}</div>
   </div>`;
 }
 
-function weekStrip(app) {
+function weekList(app) {
   const mon = monday(app.date);
-  return html`<div class="week">${[0, 1, 2, 3, 4].map((i) => {
+  return html`<div class="rows week">${[0, 1, 2, 3, 4].map((i) => {
     const d = addDays(mon, i);
-    return html`<div class="day ${d === app.date ? 'now' : ''} ${app.state.log[d] ? 'done' : ''}"><span class="dname">${pretty(d, getLang(), { weekday: 'short' })}</span><span class="dtask">${t('task.' + WEEK[i + 1] + '.short')}</span></div>`;
+    return html`<div class="rowline ${d === app.date ? 'now' : ''}"><span class="dname">${pretty(d, getLang(), { weekday: 'short' })}</span><span class="grow">${t('task.' + WEEK[i + 1] + '.short')}</span>${app.state.log[d] ? icon('check', 'ok') : ''}</div>`;
   })}</div>`;
 }
 
@@ -248,38 +260,38 @@ function weekStrip(app) {
 function setup(app) {
   const s = app.state;
   const step = s.setup.step;
+  const hasProfile = !!(s.profile.headline || s.profile.about || s.profile.roles.length);
   const body = [
-    () => html`${importBox(app)}${profileForm(app)}`,
+    () => html`${importBox(app)}<details class="fold" data-fold="editProfile" ${hasProfile || app.ui.editProfile ? raw('open') : ''}><summary>${t('import.byhand')}</summary>${profileForm(app)}</details>`,
     () => voiceForm(app),
-    () => html`${scoreCard(app, 3)}${app.ui.editProfile ? profileForm(app) : ''}`,
+    () => scoreSplit(app, 3),
     () => goalForm(app),
-    () => html`<div class="card"><h3>${t('setup.week')}</h3>${weekStrip(app)}<p class="muted">${t('setup.weekNote')}</p></div>
-      <div class="card"><h3>${t('setup.rules')}</h3><ul class="plain"><li>${t('setup.rule1')}</li><li>${t('setup.rule2')}</li><li>${t('setup.rule3')}</li></ul></div>`,
+    () => html`<div class="split"><div class="stack"><h3>${t('setup.week')}</h3>${weekList(app)}<p class="muted small">${t('setup.weekNote')}</p></div>
+      <div class="stack"><h3>${t('setup.rules')}</h3><ul class="plain"><li>${t('setup.rule1')}</li><li>${t('setup.rule2')}</li><li>${t('setup.rule3')}</li></ul></div></div>`,
   ][step]();
-  return html`<div class="page narrow">
-    <header class="setup-head"><div class="brand">LockedIn</div>${langSwitch(app)}</header>
-    <div class="stepper">${[0, 1, 2, 3, 4].map((i) => html`<span class="${i === step ? 'on' : i < step ? 'past' : ''}"></span>`)}</div>
-    <p class="eyebrow">${t('setup.step', { n: step + 1 })}</p>
-    <h1>${t(`setup.${step}.title`)}</h1><p class="lead">${t(`setup.${step}.lead`)}</p>
-    ${body}
-    <div class="row end">${step > 0 ? html`<button type="button" class="btn" data-act="step" data-arg="-1">${t('setup.back')}</button>` : ''}
-      ${step < 4 ? html`<button type="button" class="btn primary" data-act="step" data-arg="1">${t('setup.next')}</button>` : html`<button type="button" class="btn primary" data-act="finishSetup">${t('setup.start')}</button>`}</div>
-    <p class="muted small center">${t('setup.private')}</p>
-  </div>`;
+  return html`<div class="shell setup">
+    <aside class="side"><div class="brand">${icon('lock')}<span>LockedIn</span></div>
+      <ol class="steplist">${[0, 1, 2, 3, 4].map((i) => html`<li class="${i === step ? 'on' : i < step ? 'past' : ''}"><span class="num">${i < step ? icon('check') : i + 1}</span>${t(`setup.${i}.title`)}</li>`)}</ol>
+      <div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>
+    <section class="screen"><header class="toolbar"><div class="titles"><h1>${t(`setup.${step}.title`)}</h1><span class="sub">${t(`setup.${step}.lead`)}</span></div></header>
+      <div class="content pad ${step === 2 ? 'flush' : ''}">${body}</div>
+      <footer class="actionbar">${step > 0 ? html`<button type="button" class="btn" data-act="step" data-arg="-1">${t('setup.back')}</button>` : ''}
+        ${step < 4 ? html`<button type="button" class="btn primary" data-act="step" data-arg="1">${t('setup.next')}</button>` : html`<button type="button" class="btn primary" data-act="finishSetup">${t('setup.start')}</button>`}</footer>
+    </section></div>`;
 }
 
 // ---------- today ----------
 
-function commentTool(app) {
+function commentTool(app, doneBtn) {
   const c = app.ui.comment;
-  return html`<div class="tool">
-    ${field(t('comment.post'), 'ui.comment.post', c.post, { area: 5, ph: t('comment.post.ph') })}
-    <div class="field"><span class="label">${t('comment.who')}</span>${seg('ui.comment.relation', c.relation, ['colleague', 'classmate', 'known', 'stranger'].map((k) => [k, t('comment.' + k)]))}</div>
-    ${field(t('comment.note'), 'ui.comment.note', c.note, { ph: t('comment.note.ph') })}
-    <div class="row">${copyBtn('comment', t('comment.copy'), c.post.trim() ? 'btn primary' : 'btn')}${tip('comments')}</div>
-    ${field(t('comment.draft'), 'ui.comment.draft', c.draft, { area: 2, count: 150, ph: t('comment.draft.ph') })}
-    ${checks(c.draft, 'comment', 'ui.comment.draft')}
-    ${c.post || c.draft ? html`<button type="button" class="link quiet" data-act="clearComment">${t('comment.clear')}</button>` : ''}
+  return html`<div class="split">
+    <div class="stack">${field(t('comment.post'), 'ui.comment.post', c.post, { area: 8, ph: t('comment.post.ph') })}
+      <div class="field"><span class="label">${t('comment.who')}</span>${seg('ui.comment.relation', c.relation, ['colleague', 'classmate', 'known', 'stranger'].map((k) => [k, t('comment.' + k)]))}</div>
+      ${field(t('comment.note'), 'ui.comment.note', c.note, { ph: t('comment.note.ph') })}
+      <div class="row">${copyBtn('comment', t('comment.copy'), 'btn')}${tip('comments')}</div></div>
+    <div class="stack">${field(t('comment.draft'), 'ui.comment.draft', c.draft, { area: 4, count: 150, ph: t('comment.draft.ph') })}
+      ${checks(c.draft, 'comment', 'ui.comment.draft')}
+      <div class="row end">${c.post || c.draft ? html`<button type="button" class="link quiet" data-act="clearComment">${t('comment.clear')}</button>` : ''}${doneBtn || ''}</div></div>
   </div>`;
 }
 
@@ -287,16 +299,15 @@ function numbers(app) {
   const i = app.state.counts.findIndex((c) => c.week === monday(app.date));
   if (i === -1) return '';
   const c = app.state.counts[i];
-  return html`<div class="grid3">${field(t('num.connections'), `counts.${i}.connections`, c.connections, { kind: 'num' })}${field(t('num.views'), `counts.${i}.views`, c.views, { kind: 'num' })}${field(t('num.impressions'), `counts.${i}.impressions`, c.impressions, { kind: 'num' })}</div>
-    <p class="muted small">${t('num.where')}</p>`;
+  return html`<div class="stack" title="${t('num.where')}">${field(t('num.connections'), `counts.${i}.connections`, c.connections, { kind: 'num' })}${field(t('num.views'), `counts.${i}.views`, c.views, { kind: 'num' })}${field(t('num.impressions'), `counts.${i}.impressions`, c.impressions, { kind: 'num' })}</div>`;
 }
 
-function builder(app, id, fields, kind) {
+function builder(app, id, fields, kind, extra) {
   const tool = app.ui.tool;
-  return html`<div class="tool">${fields.map(([k, area]) => field(t('tool.' + k), `ui.tool.${k}`, tool[k] || '', { area, ph: t('tool.' + k + '.ph') }))}
-    <div class="row">${copyBtn('tool:' + id, t('tool.copy'), 'btn primary')}</div>
-    ${field(t('tool.draft'), `ui.tool.draft_${id}`, tool['draft_' + id] || '', { area: 3, count: kind === 'note' ? 200 : true, ph: t('tool.draft.ph') })}
-    ${checks(tool['draft_' + id], kind, `ui.tool.draft_${id}`)}</div>`;
+  return html`<div class="split"><div class="stack">${fields.map(([k, area]) => field(t('tool.' + k), `ui.tool.${k}`, tool[k] || '', { area, ph: t('tool.' + k + '.ph') }))}
+    <div class="row">${copyBtn('tool:' + id, t('tool.copy'), 'btn')}</div></div>
+    <div class="stack">${field(t('tool.draft'), `ui.tool.draft_${id}`, tool['draft_' + id] || '', { area: 5, count: kind === 'note' ? 200 : true, ph: t('tool.draft.ph') })}
+    ${checks(tool['draft_' + id], kind, `ui.tool.draft_${id}`)}${extra || ''}</div></div>`;
 }
 
 const BUILDERS = {
@@ -307,27 +318,25 @@ const BUILDERS = {
   'follow-up': [[['who'], ['where'], ['talked', 2]], 'message'],
 };
 
-function taskBody(app, task) {
+function taskBody(app, task, doneBtn) {
   const s = app.state;
   const slot = slotFor(s.posts, app.date);
   const i = slot ? s.posts.indexOf(slot) : -1;
-  if (task === 'plan' && slot) return html`<p>${t('task.plan.body')}</p>
-    <div class="grid2">${field(t('post.topic'), `posts.${i}.topic`, slot.topic)}<div class="field"><span class="label">${t('post.type')}</span>${seg(`posts.${i}.type`, slot.type, ['story', 'explainer', 'showcase'].map((k) => [k, t('type.' + k)]))}</div></div>
+  const end = html`<div class="row end">${doneBtn}</div>`;
+  if (task === 'plan' && slot) return html`<div class="stack narrow">
+    ${field(t('post.topic'), `posts.${i}.topic`, slot.topic)}
+    <div class="field"><span class="label">${t('post.type')}</span>${seg(`posts.${i}.type`, slot.type, ['story', 'explainer', 'showcase'].map((k) => [k, t('type.' + k)]))}<span class="hint">${t('type.' + slot.type + '.hint')}</span></div>
     ${field(t('post.idea'), `posts.${i}.idea`, slot.idea, { area: 2, ph: t('post.idea.ph') })}
-    <div class="row">${copyBtn('ideas:' + slot.id, t('post.ideas'), 'btn')}<span class="muted small">${t('post.ideas.hint')}</span></div>`;
-  if (task === 'comment') return html`<p>${t('task.comment.body')}</p>${commentTool(app)}`;
-  if (task === 'post' && slot) return html`<p>${t(slot.status === 'posted' ? 'task.post.posted' : 'task.post.body')}</p>
-    <div class="slot-line"><span class="grow"><strong>${slot.idea || slot.topic || t('post.untitled')}</strong><span class="muted"> · ${t('type.' + slot.type)}</span></span>
-    <button type="button" class="btn primary" data-act="openPost" data-arg="${slot.id}">${t('task.post.open')}</button></div>`;
+    <div class="row">${copyBtn('ideas:' + slot.id, t('post.ideas'), 'btn')}</div>${end}</div>`;
+  if (task === 'comment') return commentTool(app, doneBtn);
+  if (task === 'post' && slot) return html`<div class="stack narrow"><div class="slot-line"><span class="grow"><strong>${slot.idea || slot.topic || t('post.untitled')}</strong><span class="muted"> · ${t('type.' + slot.type)}</span></span>
+    <button type="button" class="btn primary" data-act="openPost" data-arg="${slot.id}">${t('task.post.open')}</button></div></div>`;
   if (task === 'invite') {
     const links = searchLinks(s.reach);
-    return html`<p>${t('task.invite.body')}</p>
-      ${links.length ? html`<div class="links">${links.map((l) => html`<a class="chip" href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`)}</div>` : html`<p class="muted">${t('task.invite.noReach')}</p>`}
-      ${tip('who-to-invite')}
-      <details class="fold"><summary>${t('task.invite.note')}</summary>${builder(app, 'invite-note', ...BUILDERS['invite-note'])}</details>
-      <h4>${t('task.invite.numbers')}</h4>${numbers(app)}`;
+    return html`<div class="stack">${links.length ? html`<div class="links">${links.map((l) => html`<a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label} ↗</a>`)}</div>` : html`<p class="muted">${t('task.invite.noReach')}</p>`}
+      ${tip('who-to-invite')}<h4>${t('task.invite.note')}</h4>${builder(app, 'invite-note', ...BUILDERS['invite-note'], end)}</div>`;
   }
-  return html`<p>${t('task.rest.body')}</p>`;
+  return '';
 }
 
 function todayView(app) {
@@ -337,108 +346,86 @@ function todayView(app) {
   const pr = progress(s.goal, s.counts, app.date);
   const n = streak(s.log, app.date);
   const res = scoreProfile(s.profile, activeLastWeek(s.log, app.date));
-  return html`<div class="page">
-    <p class="eyebrow">${pretty(app.date, getLang(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-    <h1>${t('today.title')}</h1>
-    <div class="card hero ${done ? 'is-done' : ''}">
-      <div class="hero-head"><span class="tag accent">${t(task === 'rest' ? 'today.rest' : done ? 'today.done' : 'today.next')}</span>${task !== 'rest' ? html`<span class="muted">${t('today.minutes')}</span>` : ''}</div>
-      <h2>${t('task.' + task + '.title')}</h2>
-      ${done ? html`<p class="muted">${t('today.doneBody')}</p>` : taskBody(app, task)}
-      ${task !== 'rest' && !done && task !== 'post' ? html`<div class="row end"><button type="button" class="btn primary" data-act="done" data-arg="${task}">${t('today.markDone')}</button></div>` : ''}
-    </div>
-    ${weekStrip(app)}
-    <div class="stats">
-      <div class="card stat"><span class="label">${t('stat.streak')}</span><strong>${n}</strong><span class="muted">${t(n === 1 ? 'stat.day' : 'stat.days')}</span></div>
-      <div class="card stat"><span class="label">${t('stat.connections')}</span><strong>${pr.latest ?? '–'}</strong><span class="${pr.delta > 0 ? 'ok' : 'muted'}">${pr.delta === null ? t('stat.noCount') : t('stat.delta', { n: (pr.delta >= 0 ? '+' : '') + pr.delta })}</span></div>
-      <div class="card stat"><span class="label">${t('stat.score')}</span><strong>${res.total}</strong><button type="button" class="link" data-act="tab" data-arg="profile">${res.fixes.length ? t('stat.fixes', { n: res.fixes.length }) : t('stat.noFixes')}</button></div>
-    </div>
-    <div class="card"><div class="card-head"><h3>${t('chart.title', { n: s.goal.target })}</h3>${pr.reached ? html`<span class="ok">${t('chart.reached')}</span>` : pr.pace ? html`<span class="muted">${t('chart.pace', { n: pr.pace })}</span>` : ''}</div>
-      ${pr.overdue ? html`<p class="warn">${t('chart.overdue')}</p>` : ''}${chart(app)}
-      ${task !== 'invite' || done ? html`<details class="fold"><summary>${t('num.update')}</summary>${numbers(app)}</details>` : ''}</div>
-  </div>`;
+  const doneBtn = html`<button type="button" class="btn primary" data-act="done" data-arg="${task}">${t('today.markDone')}</button>`;
+  const work = done
+    ? html`<div class="work done"><h2>${icon('check', 'ok')} ${t('today.doneTitle')}</h2><p class="muted">${t('today.doneBody')}</p></div>`
+    : html`<div class="work"><div class="work-head"><h2>${t('task.' + task + '.title')}</h2>${task !== 'rest' ? html`<span class="muted small">${t('today.minutes')}</span>` : ''}</div>
+        <p class="muted prose">${t(task === 'post' && slotFor(s.posts, app.date)?.status === 'posted' ? 'task.post.posted' : 'task.' + task + '.body')}</p>${taskBody(app, task, doneBtn)}</div>`;
+  const rail = html`<aside class="rail" data-live="rail">
+    <section><h4>${t('rail.week')}</h4>${weekList(app)}</section>
+    <section><div class="rows">
+      <div class="rowline"><span class="grow">${t('stat.streak')}</span><strong>${n === 1 ? t('stat.streak1') : t('stat.streakN', { n })}</strong></div>
+      <div class="rowline"><span class="grow">${t('stat.connections')}</span>${pr.delta ? html`<span class="${pr.delta > 0 ? 'ok' : 'muted'} small">${pr.delta > 0 ? '+' : ''}${pr.delta}</span>` : ''}<strong>${pr.latest ?? '–'}</strong></div>
+      <button type="button" class="rowline as-btn" data-act="tab" data-arg="profile"><span class="grow">${t('stat.score')}</span><span class="muted small">${res.fixes.length ? t('stat.fixes', { n: res.fixes.length }) : t('stat.noFixes')}</span><strong>${res.total}</strong></button></div></section>
+    <section><div class="card-head"><h4>${t('chart.title', { n: s.goal.target })}</h4>${pr.reached ? html`<span class="ok small">${t('chart.reached')}</span>` : pr.pace ? html`<span class="muted small">${t('chart.pace', { n: pr.pace })}</span>` : ''}</div>
+      ${pr.overdue ? html`<p class="warn small">${t('chart.overdue')}</p>` : ''}${chart(app)}</section>
+  </aside>`;
+  const numbersPane = html`<aside class="rail"><section><h4>${t('num.update')}</h4>${numbers(app)}</section></aside>`;
+  return screen(pretty(app.date, getLang(), { weekday: 'long', day: 'numeric', month: 'long' }), '', '', html`${work}${task === 'invite' && !done ? html`<div class="rails">${numbersPane}${rail}</div>` : html`<div class="rails">${rail}<details class="fold rail-fold"><summary>${t('num.update')}</summary>${numbers(app)}</details></div>`}`, 'today');
 }
 
 // ---------- plan ----------
 
 const postStatus = (p) => (p.status === 'posted' ? 'posted' : p.draft.trim() ? (check(p.draft, 'post').some((f) => f.level === 'fix') ? 'draft' : 'checked') : 'idea');
 
-function postEditor(app, post) {
-  const i = app.state.posts.indexOf(post);
-  return html`<div class="page">
-    <button type="button" class="link back" data-act="closePost">‹ ${t('plan.title')}</button>
-    <p class="eyebrow">${t('plan.weekOf', { d: pretty(post.week, getLang()) })}</p><h1>${post.idea || post.topic || t('post.untitled')}</h1>
-    <div class="card form">
-      <div class="grid2">${field(t('post.topic'), `posts.${i}.topic`, post.topic)}<div class="field"><span class="label">${t('post.type')}</span>${seg(`posts.${i}.type`, post.type, ['story', 'explainer', 'showcase'].map((k) => [k, t('type.' + k)]))}</div></div>
-      <p class="muted small">${t('type.' + post.type + '.hint')}</p>
-      ${field(t('post.idea'), `posts.${i}.idea`, post.idea, { area: 2, ph: t('post.idea.ph') })}
-      <div class="row">${copyBtn('ideas:' + post.id, t('post.ideas'), 'btn small')}<span class="muted small">${t('post.ideas.hint')}</span></div>
-      ${field(t('post.notes'), `posts.${i}.notes`, post.notes, { area: 6, ph: t('post.notes.ph'), hint: t('post.notes.hint') })}
-      <div class="row">${copyBtn('post:' + post.id, t('post.copy'), post.notes.trim() ? 'btn primary' : 'btn')}${tip('hook')}</div>
-    </div>
-    <div class="card form">
-      ${field(t('post.draft'), `posts.${i}.draft`, post.draft, { area: 12, ph: t('post.draft.ph') })}
-      ${checks(post.draft, 'post', `posts.${i}.draft`)}
-      <div class="row end"><button type="button" class="btn ${post.status === 'posted' ? '' : 'primary'}" data-act="posted" data-arg="${post.id}">${t(post.status === 'posted' ? 'post.unmark' : 'post.mark')}</button></div>
-    </div></div>`;
-}
-
 function planView(app) {
   const s = app.state;
-  const open = s.posts.find((p) => p.id === app.ui.postId);
-  if (open) return postEditor(app, open);
   const first = monday(app.date);
   const slots = s.posts.filter((p) => p.week >= first).slice(0, 4);
   const earlier = s.posts.filter((p) => p.week < first && (p.draft.trim() || p.status === 'posted')).reverse();
-  const card = (p) => { const st = postStatus(p); return html`<button type="button" class="card slot" data-act="openPost" data-arg="${p.id}">
-    <span class="eyebrow">${p.week === first ? t('plan.thisWeek') : t('plan.weekOf', { d: pretty(p.week, getLang()) })}</span>
-    <strong>${p.idea || p.topic || t('post.untitled')}</strong><span class="muted">${[p.idea ? p.topic : '', t('type.' + p.type)].filter(Boolean).join(' · ')}</span>
+  const post = s.posts.find((p) => p.id === app.ui.postId) || slots[0];
+  const tools = seg('ui.planView', app.ui.planView, [['posts', t('plan.posts')], ['comment', t('plan.comment')]]);
+  if (app.ui.planView === 'comment' || !post) return screen(t('plan.title'), t('task.comment.title'), tools, html`<div class="work">${commentTool(app)}</div>`, 'single');
+  const i = s.posts.indexOf(post);
+  const row = (p) => { const st = postStatus(p); return html`<button type="button" class="rowbtn tall ${p.id === post.id ? 'on' : ''}" data-act="openPost" data-arg="${p.id}">
+    <span class="grow"><span class="small muted block">${p.week === first ? t('plan.thisWeek') : t('plan.weekOf', { d: pretty(p.week, getLang()) })}</span><span class="block title">${p.idea || p.topic || t('post.untitled')}</span></span>
     <span class="status ${st}">${t('status.' + st)}</span></button>`; };
-  return html`<div class="page">
-    <h1>${t('plan.title')}</h1>
-    ${seg('ui.planView', app.ui.planView, [['posts', t('plan.posts')], ['comment', t('plan.comment')]])}
-    ${app.ui.planView === 'comment' ? html`<div class="card"><h3>${t('task.comment.title')}</h3>${commentTool(app)}</div>` : html`
-      <p class="lead">${t('plan.lead')}</p><div class="slots">${slots.map(card)}</div>
-      ${earlier.length ? html`<h3>${t('plan.earlier')}</h3><div class="slots">${earlier.map(card)}</div>` : ''}`}
-  </div>`;
+  return screen(t('plan.title'), t('plan.lead'), tools, html`<div class="plan">
+    <div class="pane list-pane" data-live="postlist"><div class="rows">${slots.map(row)}</div>${earlier.length ? html`<h4 class="list-title">${t('plan.earlier')}</h4><div class="rows">${earlier.map(row)}</div>` : ''}</div>
+    <div class="pane stack"><h4>${t('plan.factsPane')}</h4>
+      ${field(t('post.topic'), `posts.${i}.topic`, post.topic)}
+      <div class="field"><span class="label">${t('post.type')}</span>${seg(`posts.${i}.type`, post.type, ['story', 'explainer', 'showcase'].map((k) => [k, t('type.' + k)]))}<span class="hint">${t('type.' + post.type + '.hint')}</span></div>
+      ${field(t('post.idea'), `posts.${i}.idea`, post.idea, { area: 2, ph: t('post.idea.ph') })}
+      <label class="field fill"><span class="label">${t('post.notes')}</span><textarea data-bind="posts.${i}.notes" placeholder="${t('post.notes.ph')}">${post.notes}</textarea><span class="hint">${t('post.notes.hint')}</span></label>
+      <div class="row">${copyBtn('post:' + post.id, t('post.copy'), 'btn')}${copyBtn('ideas:' + post.id, t('post.ideas'), 'link')}${tip('hook')}</div></div>
+    <div class="pane stack"><label class="field fill"><span class="label">${t('post.draft')}</span><textarea data-bind="posts.${i}.draft" placeholder="${t('post.draft.ph')}">${post.draft}</textarea></label>
+      ${checks(post.draft, 'post', `posts.${i}.draft`)}
+      <div class="row end"><button type="button" class="btn ${post.status === 'posted' ? '' : 'primary'}" data-act="posted" data-arg="${post.id}">${t(post.status === 'posted' ? 'post.unmark' : 'post.mark')}</button></div></div>
+  </div>`, 'flush');
 }
 
 // ---------- profile ----------
 
 function profileView(app) {
-  return html`<div class="page">
-    <h1>${t('profile.title')}</h1>
-    ${scoreCard(app, 0)}
-    <details class="fold card" ${app.ui.editProfile ? raw('open') : ''}><summary>${t('profile.edit')}</summary>${importBox(app)}${profileForm(app)}</details>
-    <details class="fold card"><summary>${t('profile.voice')}</summary>${voiceForm(app)}</details>
-    <details class="fold card"><summary>${t('profile.plan')}</summary>${goalForm(app)}</details>
-    <div class="card"><h3>${t('feedback.title')}</h3><p class="muted">${t('feedback.intro')}</p>
-      ${field(t('feedback.label'), 'ui.feedback', app.ui.feedback, { area: 3, ph: t('feedback.ph') })}
-      <div class="row">${copyBtn('feedback', t('feedback.copy'), 'btn')}</div></div>
-    <div class="card"><h3>${t('data.title')}</h3><p class="muted">${t('data.intro')}</p>
+  const v = app.ui.profileView;
+  const tools = seg('ui.profileView', v, ['score', 'profile', 'voice', 'goal', 'data'].map((k) => [k, t('ptab.' + k)]));
+  if (v === 'profile') return screen(t('profile.title'), '', tools, html`${importBox(app)}${profileForm(app)}`, 'pad');
+  if (v === 'voice') return screen(t('profile.title'), '', tools, voiceForm(app), 'pad');
+  if (v === 'goal') return screen(t('profile.title'), '', tools, goalForm(app), 'pad');
+  if (v === 'data') return screen(t('profile.title'), '', tools, html`<div class="split">
+    <div class="stack"><h3>${t('feedback.title')}</h3><p class="muted">${t('feedback.intro')}</p>
+      ${field(t('feedback.label'), 'ui.feedback', app.ui.feedback, { area: 5, ph: t('feedback.ph') })}<div>${copyBtn('feedback', t('feedback.copy'), 'btn')}</div></div>
+    <div class="stack"><h3>${t('data.title')}</h3><p class="muted">${t('data.intro')}</p>
       <div class="row"><button type="button" class="btn" data-act="export">${t('data.export')}</button>
       <label class="btn">${t('data.import')}<input type="file" accept="application/json,.json" data-act="importFile" hidden></label>
       <button type="button" class="link quiet push" data-act="askReset">${t('data.reset')}</button></div>
-      ${app.ui.confirmReset ? html`<div class="confirm"><p>${t('data.resetSure')}</p><div class="row"><button type="button" class="btn danger" data-act="reset">${t('data.resetYes')}</button><button type="button" class="btn" data-act="askReset">${t('data.resetNo')}</button></div></div>` : ''}</div>
-    <p class="muted small center">${t('credits')}</p>
-  </div>`;
+      ${app.ui.confirmReset ? html`<div class="confirm"><p>${t('data.resetSure')}</p><div class="row"><button type="button" class="btn danger" data-act="reset">${t('data.resetYes')}</button><button type="button" class="btn" data-act="askReset">${t('data.resetNo')}</button></div></div>` : ''}
+      <p class="muted small">${t('credits')}</p></div></div>`, 'pad');
+  return screen(t('profile.title'), '', tools, scoreSplit(app, 0), 'flush');
 }
 
 // ---------- learn ----------
 
 function learnView(app) {
-  const groups = ['profile', 'content', 'network'];
-  return html`<div class="page">
-    <h1>${t('learn.title')}</h1><p class="lead">${t('learn.lead')}</p>
-    ${groups.map((g) => html`<h3>${t('learn.group.' + g)}</h3><div class="list card">${lessons.filter((l) => l.group === g).map((l) => {
-      const open = app.ui.learn === l.id;
-      return html`<div class="item ${open ? 'open' : ''}"><button type="button" class="item-head" data-act="learn" data-arg="${l.id}" aria-expanded="${open}">
-        <span class="grow"><strong>${pick(l.title)}</strong><span class="muted block">${pick(l.summary)}</span></span><span class="chev" aria-hidden="true">›</span></button>
-        ${open ? html`<div class="lesson"><ul>${pick(l.points).map((p) => html`<li>${p}</li>`)}</ul>
-          <p class="example"><span class="tag">${t('learn.example')}</span> ${pick(l.example)}</p>
-          <p class="mistake"><span class="tag warn-tag">${t('learn.mistake')}</span> ${pick(l.mistake)}</p>
-          ${BUILDERS[l.id] ? html`<h4>${t('learn.write')}</h4>${builder(app, l.id, ...BUILDERS[l.id])}` : ''}</div>` : ''}</div>`;
-    })}</div>`)}
-  </div>`;
+  const l = lessons.find((x) => x.id === app.ui.learn) || lessons[0];
+  return screen(t('learn.title'), t('learn.lead'), '', html`<div class="master">
+    <div class="pane list-pane">${['profile', 'content', 'network'].map((g) => html`<h4 class="list-title">${t('learn.group.' + g)}</h4><div class="rows">${lessons.filter((x) => x.group === g).map((x) =>
+      html`<button type="button" class="rowbtn ${x.id === l.id ? 'on' : ''}" data-act="learn" data-arg="${x.id}"><span class="grow">${pick(x.title)}</span>${BUILDERS[x.id] ? html`<span class="small muted">${t('learn.hasTool')}</span>` : ''}</button>`)}</div>`)}</div>
+    <div class="pane detail"><div class="detail-head"><h2>${pick(l.title)}</h2></div><p class="prose lead">${pick(l.summary)}</p>
+      <div class="split"><ul class="points">${pick(l.points).map((p) => html`<li>${p}</li>`)}</ul>
+        <div class="stack"><div><span class="label">${t('learn.example')}</span><p class="quote">${pick(l.example)}</p></div><div><span class="label">${t('learn.mistake')}</span><p class="prose">${pick(l.mistake)}</p></div></div></div>
+      ${BUILDERS[l.id] ? html`<h4 class="rule">${t('learn.write')}</h4>${builder(app, l.id, ...BUILDERS[l.id])}` : ''}</div>
+  </div>`, 'flush');
 }
 
 // ---------- shell ----------
@@ -455,10 +442,8 @@ function toast(app) {
 
 export function view(app) {
   if (!app.state.setup.done) return html`${setup(app)}${toast(app)}`;
-  const screen = { today: todayView, plan: planView, profile: profileView, learn: learnView }[app.ui.tab] || todayView;
-  return html`<header class="bar"><div class="bar-in"><div class="brand">LockedIn</div>
-    <nav class="seg tabs">${TABS.map((k) => html`<button type="button" class="${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${t('tab.' + k)}</button>`)}</nav>
-    ${langSwitch(app)}</div></header>${screen(app)}${toast(app)}`;
+  const view_ = { today: todayView, plan: planView, profile: profileView, learn: learnView }[app.ui.tab] || todayView;
+  return html`<div class="shell"><aside class="side"><div class="brand">${icon('lock')}<span>LockedIn</span></div>
+    <nav>${TABS.map((k) => html`<button type="button" class="nav ${app.ui.tab === k ? 'on' : ''}" data-act="tab" data-arg="${k}" aria-current="${app.ui.tab === k ? 'page' : 'false'}">${icon(k)}<span>${t('tab.' + k)}</span></button>`)}</nav>
+    <div class="side-foot"><p class="muted small">${t('side.private')}</p>${langSwitch(app)}</div></aside>${view_(app)}</div>${toast(app)}`;
 }
-
-

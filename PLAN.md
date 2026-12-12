@@ -35,3 +35,16 @@ One setup hour, then one five-minute task a day, for a student or starter under 
 - [ ] Put it online (GitHub Pages or similar) and decide the address
 - [ ] Hand it to five friends; collect the feedback messages after two weeks
 - [ ] Later: CV maker, People list, changing the weekday rhythm
+
+## Design round 2 (after eight reviews)
+
+Eight reviewers looked at v1: two on comparable apps, two on Mac layout and detail, two on generated-looking design and copy, one tester and one critic. What changed:
+
+- Sidebar and toolbar instead of top tabs. The window never scrolls; panes scroll on their own.
+- Today: task on the left, week, numbers and chart in a rail on the right.
+- Plan: post list, facts and draft side by side. Profile and Learn: list on the left, detail on the right.
+- Setup: steps in the sidebar, Back and Continue in a fixed bar.
+- Mac-size type, squared buttons, white bordered fields, hairlines instead of cards, one blue button per screen.
+- Shorter labels in English and Dutch.
+- Typing no longer redraws the screen. Checks and score update while you type, and a click or Tab right after typing lands.
+
