@@ -58,10 +58,19 @@ export function slotFor(posts, date) {
 }
 
 // Where the goal stands: latest count, what is left, and the pace needed per week.
-export function progress(goal, counts, date) {
-  const known = counts.filter((c) => c.connections !== null).sort((a, b) => a.week.localeCompare(b.week));
-  const latest = known.length ? known[known.length - 1].connections : goal.start;
-  const prev = known.length > 1 ? known[known.length - 2].connections : goal.start;
+// Every count we know, oldest first. Dated counts (typed on a day, or brought in from an
+// earlier tracker) win over the weekly number of the same week, which is placed on its Friday.
+export function countSeries(counts, history = []) {
+  const pts = history.filter((h) => isDate(h.date) && h.n !== null).map((h) => ({ date: h.date, n: h.n }));
+  const weeks = new Set(pts.map((h) => monday(h.date)));
+  for (const c of counts) if (c.connections !== null && !weeks.has(c.week)) pts.push({ date: addDays(c.week, 4), n: c.connections });
+  return pts.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function progress(goal, counts, date, history = []) {
+  const known = countSeries(counts, history);
+  const latest = known.length ? known[known.length - 1].n : goal.start;
+  const prev = known.length > 1 ? known[known.length - 2].n : goal.start;
   const left = latest === null || latest === undefined ? null : Math.max(0, goal.target - latest);
   const weeksLeft = isDate(goal.date) ? Math.max(0, daysBetween(date, goal.date) / 7) : null;
   const pace = left !== null && weeksLeft ? Math.ceil(left / Math.max(1, weeksLeft)) : null;
@@ -74,18 +83,42 @@ export function progress(goal, counts, date) {
   };
 }
 
-// Points for the chart: the straight plan line and the counts actually typed in.
-export function chartSeries(goal, counts) {
+// Points for the chart: the straight plan line, the counts, and the days a post went out.
+export function chartSeries(goal, counts, history = [], postDays = []) {
   if (goal.start === null || !isDate(goal.startDate) || !isDate(goal.date)) return null;
   const span = Math.max(1, daysBetween(goal.startDate, goal.date));
+  const at = (d) => daysBetween(goal.startDate, d) / span;
   const actual = [{ x: 0, y: goal.start }];
-  for (const c of counts.filter((k) => k.connections !== null).sort((a, b) => a.week.localeCompare(b.week))) {
-    const x = daysBetween(goal.startDate, addDays(c.week, 4)) / span; // counts are typed in on Friday
-    if (x > 0 && x <= 1.2) actual.push({ x, y: c.connections });
+  for (const c of countSeries(counts, history)) {
+    const x = at(c.date);
+    if (x > 0 && x <= 1.2) actual.push({ x, y: c.n });
   }
   const top = Math.max(goal.target, ...actual.map((p) => p.y));
   const bottom = Math.min(goal.start, ...actual.map((p) => p.y));
-  return { plan: [{ x: 0, y: goal.start }, { x: 1, y: goal.target }], actual, top, bottom };
+  const posts = [...new Set(postDays)].filter(isDate).map(at).filter((x) => x >= 0 && x <= 1).sort((a, b) => a - b);
+  return { plan: [{ x: 0, y: goal.start }, { x: 1, y: goal.target }], actual, top, bottom, posts };
+}
+
+// Reads pasted lines such as "2026-11-17 255 post" or "17-11-2026: 255". One line per day.
+// A line may hold a count, the word "post", or both.
+export function parseCounts(text) {
+  const out = [];
+  for (const line of String(text || '').split(/\n/)) {
+    const iso = line.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+    const dmy = line.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\b/);
+    const m = iso ? [iso[1], iso[2], iso[3]] : dmy ? [dmy[3], dmy[2], dmy[1]] : null;
+    if (!m) continue;
+    const date = `${m[0]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    // 2026-13-40 has the shape of a date but is not one.
+    const real = new Date(date + 'T00:00:00Z');
+    if (!isDate(date) || Number.isNaN(real.getTime()) || real.toISOString().slice(0, 10) !== date) continue;
+    const rest = line.replace((iso || dmy)[0], ' ');
+    const digits = rest.match(/\d[\d.,]*/)?.[0].replace(/[.,]/g, '');
+    const n = digits && digits.length < 7 ? Number(digits) : null;
+    const post = /\bpost/i.test(rest);
+    if (n !== null || post) out.push({ date, n, post });
+  }
+  return out;
 }
 
 // LinkedIn people-search links built from who the user wants to reach. The user opens them

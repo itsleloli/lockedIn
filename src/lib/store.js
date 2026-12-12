@@ -20,7 +20,9 @@ export function blank() {
     topics: ['', '', ''],
     goal: { target: 500, date: '', start: null, startDate: '' },
     counts: [],       // { week: 'YYYY-MM-DD' (Monday), connections, views, impressions }
-    posts: [],        // { id, week, topic, type, idea, notes, draft, status }
+    history: [],      // { date, n }: connection counts on a given day, also from before LockedIn
+    postDays: [],     // dates a post went out before it was tracked here
+    posts: [],        // { id, week, topic, type, idea, notes, draft, status, postedOn }
     log: {},          // 'YYYY-MM-DD' -> task id done that day
     baseline: null,   // { date, score, connections }: the profile as it was before any fix
     toPaste: { headline: false, about: false, role: false }, // text changed here, not on LinkedIn yet
@@ -78,7 +80,10 @@ export function normalise(raw) {
       type: pick(x.type, ['story', 'explainer', 'showcase'], 'story'),
       idea: str(x.idea, 600), notes: str(x.notes, 4000), draft: str(x.draft, 6000),
       status: pick(x.status, ['idea', 'draft', 'checked', 'posted'], 'idea'),
+      postedOn: /^\d{4}-\d{2}-\d{2}$/.test(x.postedOn) ? x.postedOn : '',
     })),
+    history: list(raw.history).filter((h) => h && /^\d{4}-\d{2}-\d{2}$/.test(h.date) && num(h.n) !== null).slice(-2000).map((h) => ({ date: h.date, n: num(h.n) })),
+    postDays: list(raw.postDays).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-500),
     log: {},
     baseline: raw.baseline && typeof raw.baseline === 'object'
       ? { date: str(raw.baseline.date, 10), score: num(raw.baseline.score) ?? 0, connections: num(raw.baseline.connections) }

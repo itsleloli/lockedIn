@@ -253,6 +253,8 @@ details[open] > summary::before { transform: rotate(45deg); }
 .al { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
 .pt { fill: var(--card); stroke: var(--accent); stroke-width: 2; }
 .halo { fill: var(--accent-soft); }
+.pm { stroke: var(--accent-line); stroke-width: 1; stroke-dasharray: 2 4; }
+.pmt { font-size: 12px; fill: var(--t3); }
 .last { fill: var(--accent); stroke: var(--card); stroke-width: 3; }
 .goal-dot { fill: var(--t1); }
 .ch-plot text { font-family: var(--font); font-variant-numeric: tabular-nums; }

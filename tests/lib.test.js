@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { scoreProfile } from '../src/lib/score.js';
 import { check, tidy, stats } from '../src/lib/check.js';
 import { parseProfileBlock, extractJson } from '../src/lib/importer.js';
-import { taskFor, streak, ensureSlots, progress, chartSeries, searchLinks } from '../src/lib/plan.js';
+import { taskFor, streak, ensureSlots, progress, chartSeries, searchLinks, parseCounts, countSeries } from '../src/lib/plan.js';
 import { normalise, blank, exportFile, importFile } from '../src/lib/store.js';
 import { monday, weekday, addDays, daysBetween } from '../src/lib/dates.js';
 import * as prompts from '../src/lib/prompts.js';
@@ -182,4 +182,20 @@ test('store: old data gets the new fields, and a finished setup counts as welcom
   assert.deepEqual(s.toPaste, { headline: false, about: true, role: false });
   assert.equal(s.lastExport, '');
   assert.equal(normalise({}).setup.seen, false);
+});
+
+test('earlier counts: pasted lines are read, dated counts win over the weekly one, post days are marked', () => {
+  const rows = parseCounts('2026-11-15 206\n17-11-2026: 255 post\nno date 300\n2026-11-20 post\n2026-13-40 5\n1 Dec 2026 1.204');
+  assert.deepEqual(rows, [{ date: '2026-11-15', n: 206, post: false }, { date: '2026-11-17', n: 255, post: true }, { date: '2026-11-20', n: null, post: true }]);
+  const history = [{ date: '2026-11-15', n: 206 }, { date: '2026-11-17', n: 255 }];
+  const counts = [{ week: '2026-11-16', connections: 999 }, { week: '2026-11-23', connections: 402 }];
+  assert.deepEqual(countSeries(counts, history).map((p) => p.n), [206, 255, 402]);
+  const goal = { start: 206, startDate: '2026-11-15', target: 750, date: '2026-12-31' };
+  const c = chartSeries(goal, counts, history, ['2026-11-17', '2026-11-17', '2025-01-01']);
+  assert.equal(c.actual.length, 3);
+  assert.equal(c.posts.length, 1);
+  assert.equal(progress(goal, counts, '2026-11-28', history).latest, 402);
+  const s = normalise({ history: [{ date: '2026-11-15', n: '206' }, { date: 'x', n: 1 }], postDays: ['2026-11-17', 5] });
+  assert.equal(s.history.length, 1);
+  assert.deepEqual(s.postDays, ['2026-11-17']);
 });

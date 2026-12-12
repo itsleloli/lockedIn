@@ -74,7 +74,8 @@ const icon = (name, cls = '') => raw(`<svg class="ic ${cls}" viewBox="0 0 16 16"
 // whatever room its card has and the text keeps its size.
 function chart(app) {
   const g = app.state.goal;
-  const c = chartSeries(g, app.state.counts);
+  const st = app.state;
+  const c = chartSeries(g, st.counts, st.history, [...st.postDays, ...st.posts.filter((p) => p.status === 'posted' && p.postedOn).map((p) => p.postedOn)]);
   if (!c) return html`<p class="muted small">${t('chart.empty')}</p>`;
   // About four gridlines, on round numbers, whatever the size of the count.
   const rough = Math.max(1, (c.top - c.bottom) / 4), mag = 10 ** Math.floor(Math.log10(rough));
@@ -102,8 +103,9 @@ function chart(app) {
       ${ticks.map((v) => html`<line class="gl" x1="0" x2="100%" y1="${Y(v)}" y2="${Y(v)}"/>`)}
       <line class="pl" x1="0" y1="${Y(g.start)}" x2="100%" y2="${Y(g.target)}"/>
       <circle class="goal-dot" cx="100%" cy="${Y(g.target)}" r="4"/><text class="goal" x="100%" y="${Y(g.target)}" dx="-12" dy="-8" text-anchor="end">${t('dash.goal', { n: g.target })}</text>
+      ${c.posts.map((x) => html`<line class="pm" x1="${X(x)}" x2="${X(x)}" y1="0" y2="100%"/><text class="pmt" x="${X(x)}" y="0" dx="6" dy="12">${t('chart.post')}</text>`)}
       ${a.slice(1).map((p, i) => html`<line class="al" x1="${X(a[i].x)}" y1="${Y(a[i].y)}" x2="${X(p.x)}" y2="${Y(p.y)}"/>`)}
-      ${a.slice(0, -1).map((p) => html`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="3"/>`)}
+      ${a.slice(0, -1).map((p) => html`<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="${a.length > 12 ? 2.5 : 3}"/>`)}
       <circle class="halo" cx="${X(last.x)}" cy="${Y(last.y)}" r="12"/><circle class="last" cx="${X(last.x)}" cy="${Y(last.y)}" r="6"/><text class="val" x="${X(last.x)}" y="${Y(last.y)}" dy="-20" text-anchor="${fx(last.x) < 4 ? 'start' : fx(last.x) > 92 ? 'end' : 'middle'}">${last.y}</text>
     </svg></div>
     <div class="ch-x"><span style="left:0">${pretty(g.startDate, lang)}</span>${months.map(([f, d]) => html`<span style="left:${(f * 100).toFixed(2)}%">${pretty(d, lang)}</span>`)}<span style="left:100%">${pretty(g.date, lang)}</span></div>
@@ -151,7 +153,7 @@ const P_MISS = (id) => en['miss.' + id] || id;
 export function feedbackText(app) {
   const s = app.state;
   const now = scoreProfile(s.profile, activeLastWeek(s.log, app.date)).total;
-  const pr = progress(s.goal, s.counts, app.date);
+  const pr = progress(s.goal, s.counts, app.date, s.history);
   const days = Object.keys(s.log).length;
   return [
     'LockedIn feedback',
@@ -283,11 +285,17 @@ function voiceForm(app) {
 
 function goalForm(app) {
   const s = app.state;
-  const pr = progress(s.goal, s.counts, app.date);
+  const pr = progress(s.goal, s.counts, app.date, s.history);
   return html`<div class="grid3 wide tops">
     <div class="stack"><h3>${t('goal.title')}</h3><p class="muted small">${t('goal.intro')}</p>
       ${field(t('goal.now'), 'goal.start', s.goal.start, { kind: 'num', ph: t('goal.now.ph') })}${field(t('goal.target'), 'goal.target', s.goal.target, { kind: 'num' })}${field(t('goal.date'), 'goal.date', s.goal.date, { type: 'date' })}
-      <p class="small" data-live="pace">${pr.pace ? html`<span class="ok">${t('goal.pace', { n: pr.pace })}</span>` : html`<span class="muted">${t('goal.hint')}</span>`}</p></div>
+      <p class="small" data-live="pace">${pr.pace ? html`<span class="ok">${t('goal.pace', { n: pr.pace })}</span>` : html`<span class="muted">${t('goal.hint')}</span>`}</p>
+      <details class="fold" data-fold="pastOpen" ${app.ui.pastOpen ? raw('open') : ''}><summary>${t('past.title')}</summary><div class="stack">
+        <p class="muted small">${t('past.intro')}</p>
+        <label class="field"><span class="label">${t('past.label')}</span><textarea data-bind="ui.pastText" rows="5" placeholder="${t('past.ph')}">${app.ui.pastText}</textarea></label>
+        <div class="row"><button type="button" class="btn" data-act="addHistory">${t('past.add')}</button>
+          ${app.ui.pastResult?.error ? html`<span class="warn small">${t('past.none')}</span>` : app.ui.pastResult ? html`<span class="ok small">${t('past.added', { n: app.ui.pastResult.counts, p: app.ui.pastResult.posts })}</span>` : ''}</div>
+        ${s.history.length ? html`<p class="muted small">${t('past.have', { n: s.history.length, d: pretty(s.history[0].date, getLang()) })} <button type="button" class="link quiet" data-act="clearHistory">${t('past.clear')}</button></p>` : ''}</div></details></div>
     <div class="stack"><h3>${t('reach.title')}</h3><p class="muted small">${t('reach.intro')}</p>
       ${field(t('reach.roles'), 'reach.roles', s.reach.roles, { ph: t('reach.roles.ph') })}${field(t('reach.field'), 'reach.field', s.reach.field, { ph: t('reach.field.ph') })}
       ${field(t('reach.school'), 'reach.school', s.reach.school)}${field(t('reach.place'), 'reach.place', s.reach.place)}</div>
@@ -410,7 +418,7 @@ function todayView(app) {
     return screen(t('task.' + task + '.title'), sub, back, html`<div class="work-grid ${task === 'invite' ? '' : 'one'}"><div class="pane work">${taskBody(app, task, doneBtn)}</div>
       ${task === 'invite' ? html`<div class="pane stack"><h4>${t('num.update')}</h4>${numbers(app)}</div>` : ''}</div>`, 'flush');
   }
-  const pr = progress(s.goal, s.counts, app.date);
+  const pr = progress(s.goal, s.counts, app.date, s.history);
   const n = streak(s.log, app.date);
   const res = scoreProfile(s.profile, activeLastWeek(s.log, app.date));
   const mon = monday(app.date);

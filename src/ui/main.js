@@ -1,7 +1,7 @@
 // State, rendering and every action a button can trigger.
 import { load, save, blank, normalise, exportFile, importFile } from '../lib/store.js';
 import { today, monday } from '../lib/dates.js';
-import { ensureSlots, taskFor } from '../lib/plan.js';
+import { ensureSlots, taskFor, parseCounts } from '../lib/plan.js';
 import { scoreProfile } from '../lib/score.js';
 import { parseProfileBlock } from '../lib/importer.js';
 import { tidy } from '../lib/check.js';
@@ -18,7 +18,7 @@ export const app = {
   ui: {
     tab: 'today', planView: 'posts', profileView: 'score', postId: null, fix: null, learn: null, editProfile: false,
     importText: '', importResult: null, suggestion: {}, comment: { post: '', relation: 'stranger', note: '', draft: '' },
-    todayView: 'dash', countEdit: '', tool: {}, feedback: '', confirmReset: false, toast: null,
+    todayView: 'dash', countEdit: '', pastText: '', pastResult: null, tool: {}, feedback: '', confirmReset: false, toast: null,
   },
   date: today(),
 };
@@ -106,6 +106,13 @@ function bindField(el) {
   const [obj, path] = scope(el.dataset.bind);
   if (get(obj, path) === readField(el)) return true;
   put(obj, path, readField(el));
+  // A connection count typed for this week is also kept as today's count, so the chart gets a point per day.
+  const week = path.match(/^counts\.(\d+)\.connections$/);
+  if (week && app.state.counts[week[1]]?.week === monday(app.date)) {
+    const n = app.state.counts[week[1]].connections;
+    app.state.history = app.state.history.filter((h) => h.date !== app.date);
+    if (n !== null) app.state.history.push({ date: app.date, n });
+  }
   if (!path.startsWith('ui.')) commit();
   const counter = root.querySelector(`[data-count="${CSS.escape(el.dataset.bind)}"]`);
   if (counter) counter.textContent = String(el.value.length);
@@ -266,10 +273,29 @@ const actions = {
     if (!post) return;
     const undo = snapshot();
     post.status = post.status === 'posted' ? 'draft' : 'posted';
+    post.postedOn = post.status === 'posted' ? app.date : '';
     if (post.status === 'posted' && taskFor(app.date) === 'post') { app.state.log[app.date] = 'post'; app.ui.todayView = 'dash'; }
     commit();
     toast(t(post.status === 'posted' ? 'toast.posted' : 'toast.unposted'), undo);
   },
+  // Earlier counts pasted as lines: merged by day, and the chart starts at the oldest one.
+  addHistory() {
+    const rows = parseCounts(app.ui.pastText);
+    if (!rows.length) { app.ui.pastResult = { error: true }; return; }
+    const undo = snapshot();
+    const st = app.state;
+    const byDay = new Map(st.history.map((h) => [h.date, h.n]));
+    for (const r of rows) if (r.n !== null) byDay.set(r.date, r.n);
+    st.history = [...byDay].map(([date, n]) => ({ date, n })).sort((a, b) => a.date.localeCompare(b.date));
+    st.postDays = [...new Set([...st.postDays, ...rows.filter((r) => r.post).map((r) => r.date)])].sort();
+    const first = st.history[0];
+    if (first && (!st.goal.startDate || st.goal.start === null || first.date < st.goal.startDate)) { st.goal.startDate = first.date; st.goal.start = first.n; }
+    app.ui.pastResult = { counts: rows.filter((r) => r.n !== null).length, posts: rows.filter((r) => r.post).length };
+    app.ui.pastText = '';
+    commit();
+    toast(t('toast.history'), undo);
+  },
+  clearHistory() { const undo = snapshot(); app.state.history = []; app.state.postDays = []; app.ui.pastResult = null; commit(); toast(t('toast.removed'), undo); },
   tidy(el, arg) {
     const [obj, path] = scope(arg);
     const before = get(obj, path) || '';
