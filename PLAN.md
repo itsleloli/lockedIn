@@ -74,3 +74,13 @@ Still open:
 - Hosting. Nothing else blocks handing it over.
 - Someone who starts on Thursday posts for the first time the next Wednesday; no catch-up yet.
 - Small visual items: pressed and disabled button states, arrows on folds, chart with one point.
+
+## Design round 4: dashboard (unslop method)
+
+Direction: a training log. Grey surfaces, white cards, system type on a 4px grid. Colour only on the chart line and the score ring; the main button is ink.
+
+- Today is now a dashboard: today's task with one Start button, the week as five bars, connections against the plan as the main chart, the score ring, the top fixes as a ranked list, and number cards.
+- Start opens the task on its own screen; Done returns to the dashboard. The number cards open "This week's numbers".
+- The five bars in the wordmark fill as this week's days are done.
+- Plan, Profile, Learn and setup use the same cards, controls and type scale.
+- unslop by Damir Sokolovsky (@heydamir), CC BY 4.0, was the method used.

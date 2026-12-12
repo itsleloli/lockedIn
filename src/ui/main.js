@@ -18,7 +18,7 @@ export const app = {
   ui: {
     tab: 'today', planView: 'posts', profileView: 'score', postId: null, fix: null, learn: null, editProfile: false,
     importText: '', importResult: null, suggestion: {}, comment: { post: '', relation: 'stranger', note: '', draft: '' },
-    tool: {}, feedback: '', confirmReset: false, toast: null,
+    todayView: 'dash', tool: {}, feedback: '', confirmReset: false, toast: null,
   },
   date: today(),
 };
@@ -50,7 +50,7 @@ export function render() {
   const key = active?.dataset?.bind;
   const pos = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
   const scrolls = [...root.querySelectorAll('.content, .pane')].map((el) => el.scrollTop);
-  const where = `${app.state.setup.done}|${app.state.setup.step}|${app.ui.tab}|${app.ui.profileView}|${app.ui.planView}|${app.ui.learn}|${app.ui.fix}`;
+  const where = `${app.state.setup.done}|${app.state.setup.step}|${app.ui.tab}|${app.ui.todayView}|${app.ui.profileView}|${app.ui.planView}|${app.ui.learn}|${app.ui.fix}`;
   try {
     root.innerHTML = view(app).toString();
   } catch (err) {
@@ -141,7 +141,7 @@ function snapshot() {
 }
 
 const actions = {
-  tab(_, arg) { app.ui.tab = arg; },
+  tab(_, arg) { app.ui.tab = arg; app.ui.todayView = 'dash'; },
   set(el) {
     const [obj, path] = scope(el.dataset.path);
     put(obj, path, el.dataset.val);
@@ -249,6 +249,7 @@ const actions = {
   done(_, arg) {
     const undo = snapshot();
     app.state.log[app.date] = arg || taskFor(app.date);
+    app.ui.todayView = 'dash';
     app.ui.comment = { post: '', relation: 'stranger', note: '', draft: '' };
     commit();
     toast(t('toast.done'), undo);
@@ -259,7 +260,7 @@ const actions = {
     if (!post) return;
     const undo = snapshot();
     post.status = post.status === 'posted' ? 'draft' : 'posted';
-    if (post.status === 'posted' && taskFor(app.date) === 'post') app.state.log[app.date] = 'post';
+    if (post.status === 'posted' && taskFor(app.date) === 'post') { app.state.log[app.date] = 'post'; app.ui.todayView = 'dash'; }
     commit();
     toast(t(post.status === 'posted' ? 'toast.posted' : 'toast.unposted'), undo);
   },
