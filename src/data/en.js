@@ -256,4 +256,23 @@ export default {
   'side.private': 'Stays in this browser. No account, no AI inside.',
   'fix.pick': 'Pick a check on the left.',
   'chart.today': 'now',
+
+  // one-message setup
+  'import.a.title': 'Fastest: a browser assistant',
+  'import.a.body': 'With an assistant that can see your browser (the Claude extension, for example): open your LinkedIn profile in a second tab and give it this one message. It reads your profile and fills in all five steps. It changes nothing on LinkedIn.',
+  'import.a.copy': 'Copy the one message',
+  'import.title': 'Or: a chatbot and a PDF',
+  'import.s1': 'Save your profile as a PDF (LinkedIn: Resources → Save to PDF) and give it to any chatbot with this prompt. This fills in step 1.',
+  'import.reviewAll': 'Check each step with Continue.',
+  'import.checks': 'checks',
+  'import.voice': 'voice',
+  'import.goal': 'goal',
+  'import.reach': 'who to reach',
+  'import.n.samples': 'writing samples ({n})',
+  'import.n.connections': '{n} connections',
+  'import.n.topics': 'topics ({n})',
+  'import.ph': 'e.g. { "name": "…", "headline": "…" }',
+  'learn.group.start': 'Start here',
+  'learn.watch': 'Watch',
+  'learn.source': 'The cards on networking, messages and coffee chats follow the guide "Linkedin Lockedin" by The Wealth Network, rewritten in our own words. Profile and writing checks: see Profile → Data.',
 };

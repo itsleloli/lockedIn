@@ -61,6 +61,43 @@ Copy my text exactly as it is written. Do not improve, shorten, translate or com
 Roles: newest first, and include internships, side jobs, volunteering and projects that are listed under Experience. "text" is the description under that role, with line breaks kept.`;
 }
 
+// One message for an assistant that can see the browser (for example the Claude extension).
+// It reads LinkedIn and fills in LockedIn; it changes nothing on LinkedIn.
+export function setupPrompt(todayIso) {
+  return `Set up LockedIn for me in one go, without stopping to ask me questions.
+
+1. READ my own LinkedIn profile: the main profile page, and the full Experience, Education and Skills lists. Also look at my contact info and my recent activity (posts and comments I wrote). Only read. Do not click Connect, Follow, Like, Message or Edit, and do not change anything on LinkedIn.
+
+2. BUILD one JSON object in exactly this shape. Copy my profile text exactly as written: do not improve, shorten, translate or complete it. Leave a field empty when you cannot find it.
+
+{
+  "name": "",
+  "headline": "",
+  "about": "",
+  "roles": [ { "title": "", "company": "", "period": "", "text": "" } ],
+  "education": [ { "school": "", "degree": "", "period": "" } ],
+  "skills": [ "" ],
+  "checks": { "photo": false, "banner": false, "featured": false, "contact": false, "recommendation": false },
+  "connections": 0,
+  "voice": { "samples": [ "", "", "" ], "tone": "casual", "emoji": "none", "postLang": "en", "never": "" },
+  "goal": { "target": 0, "date": "YYYY-MM-DD" },
+  "reach": { "roles": "", "field": "", "school": "", "place": "" },
+  "topics": [ "", "", "" ]
+}
+
+- roles: newest first, including internships, side jobs, volunteering and projects listed under Experience. "text" is the description under that role.
+- checks: true only for what you can see on my profile. photo = a clear photo of my face. banner = my own banner, not the default. featured = at least one item in Featured. contact = an email address or website in my contact info. recommendation = at least one recommendation received.
+- connections: my exact connection count as a number. If the profile only shows "500+", open My Network > Connections to read the real number.
+- voice.samples: up to three things I wrote myself (posts, comments), copied exactly, the longer the better. Never write samples for me. tone is "casual", "neutral" or "formal"; emoji is "none" or "some"; postLang is "en", "nl" or "both". Judge all three from the samples.
+- goal: a target I can realistically reach in about twelve months (roughly 30 to 50 percent more than I have now, rounded to a round number) and its date. Today is ${todayIso}.
+- reach: "roles" is two or three job titles of people worth knowing for the direction my profile points in, separated by commas. "field" is my industry in one or two words. "school" is my most recent school. "place" is my city or region.
+- topics: three subjects I could post about from my own experience. Narrow and concrete, each under 60 characters.
+
+3. FILL IN LockedIn: if you can act in the LockedIn tab, paste the JSON into the field "Paste the answer" on the first setup step and click Import. Then stop. Do not click Continue or Start: I review the steps myself. If you cannot act in that tab, answer with only the JSON in a code block and I will paste it.
+
+4. Finish with at most three lines: what you could not find.`;
+}
+
 const SECTION = {
   headline: {
     what: 'my LinkedIn headline',

@@ -231,3 +231,9 @@ details > summary::-webkit-details-marker { display: none; }
   .toast { left: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* two ways to import, stacked with a rule between them */
+.routes { display: flex; flex-direction: column; }
+.route { display: flex; flex-direction: column; gap: 8px; padding: 0 0 16px; }
+.route + .route { border-top: 1px solid var(--line); padding-top: 16px; }
+.source { margin-top: auto; padding-top: 16px; max-width: 80ch; }

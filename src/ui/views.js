@@ -91,6 +91,7 @@ export function promptFor(app, arg) {
   const tool = app.ui.tool;
   const v = (k) => tool[k] || '';
   if (kind === 'import') return P.importProfilePrompt();
+  if (kind === 'setup') return P.setupPrompt(app.date);
   if (kind === 'rewrite') {
     const current = id === 'role' ? s.profile.roles[0]?.text || '' : s.profile[id] || '';
     const res = scoreProfile(s.profile, false);
@@ -141,10 +142,14 @@ function importBox(app) {
   const r = app.ui.importResult;
   const found = r?.found?.map((f) => (Array.isArray(f) ? t('import.n.' + f[0], { n: f[1] }) : t('import.' + f))).join(', ');
   return html`<div class="split import">
-    <div class="stack"><h3>${t('import.title')}</h3><p class="muted">${t('import.s1')}</p><div>${copyBtn('import', t('import.copy'), 'btn')}</div></div>
-    <div class="stack"><label class="field"><span class="label">${t('import.s3')}</span><textarea data-bind="ui.importText" rows="4" placeholder="${t('import.ph')}">${app.ui.importText}</textarea></label>
+    <div class="routes">
+      <div class="route"><h3>${t('import.a.title')}</h3><p class="muted">${t('import.a.body')}</p><div>${copyBtn('setup', t('import.a.copy'), 'btn')}</div></div>
+      <div class="route"><h3>${t('import.title')}</h3><p class="muted">${t('import.s1')}</p><div>${copyBtn('import', t('import.copy'), 'btn')}</div></div>
+    </div>
+    <div class="stack"><label class="field"><span class="label">${t('import.s3')}</span><textarea data-bind="ui.importText" rows="7" placeholder="${t('import.ph')}">${app.ui.importText}</textarea></label>
       <div class="row"><button type="button" class="btn primary" data-act="readImport">${t('import.read')}</button>
-      ${r?.error ? html`<span class="warn">${t('import.err.' + r.error)}</span>` : ''}${found ? html`<span class="ok">${t('import.found')} ${found}. ${t('import.review')}</span>` : ''}</div></div>
+      ${r?.error ? html`<span class="warn">${t('import.err.' + r.error)}</span>` : ''}</div>
+      ${found ? html`<p class="ok">${t('import.found')} ${found}. ${t(r.full ? 'import.reviewAll' : 'import.review')}</p>` : ''}</div>
   </div>`;
 }
 
@@ -418,13 +423,16 @@ function profileView(app) {
 
 function learnView(app) {
   const l = lessons.find((x) => x.id === app.ui.learn) || lessons[0];
+  const links = l.links || [];
   return screen(t('learn.title'), t('learn.lead'), '', html`<div class="master">
-    <div class="pane list-pane">${['profile', 'content', 'network'].map((g) => html`<h4 class="list-title">${t('learn.group.' + g)}</h4><div class="rows">${lessons.filter((x) => x.group === g).map((x) =>
+    <div class="pane list-pane">${['start', 'profile', 'content', 'network'].map((g) => html`<h4 class="list-title">${t('learn.group.' + g)}</h4><div class="rows">${lessons.filter((x) => x.group === g).map((x) =>
       html`<button type="button" class="rowbtn ${x.id === l.id ? 'on' : ''}" data-act="learn" data-arg="${x.id}"><span class="grow">${pick(x.title)}</span>${BUILDERS[x.id] ? html`<span class="small muted">${t('learn.hasTool')}</span>` : ''}</button>`)}</div>`)}</div>
     <div class="pane detail"><div class="detail-head"><h2>${pick(l.title)}</h2></div><p class="prose lead">${pick(l.summary)}</p>
       <div class="split"><ul class="points">${pick(l.points).map((p) => html`<li>${p}</li>`)}</ul>
-        <div class="stack"><div><span class="label">${t('learn.example')}</span><p class="quote">${pick(l.example)}</p></div><div><span class="label">${t('learn.mistake')}</span><p class="prose">${pick(l.mistake)}</p></div></div></div>
-      ${BUILDERS[l.id] ? html`<h4 class="rule">${t('learn.write')}</h4>${builder(app, l.id, ...BUILDERS[l.id])}` : ''}</div>
+        <div class="stack"><div><span class="label">${t('learn.example')}</span><p class="quote">${pick(l.example)}</p></div><div><span class="label">${t('learn.mistake')}</span><p class="prose">${pick(l.mistake)}</p></div>
+          ${links.length ? html`<div><span class="label">${t('learn.watch')}</span><div class="links">${links.map((x) => html`<a href="${x.url}" target="_blank" rel="noopener noreferrer">${x.label} ↗</a>`)}</div></div>` : ''}</div></div>
+      ${BUILDERS[l.id] ? html`<h4 class="rule">${t('learn.write')}</h4>${builder(app, l.id, ...BUILDERS[l.id])}` : ''}
+      <p class="muted small source">${t('learn.source')}</p></div>
   </div>`, 'flush');
 }
 

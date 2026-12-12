@@ -256,4 +256,23 @@ export default {
   'side.private': 'Blijft in deze browser. Geen account, geen AI in de app.',
   'fix.pick': 'Kies links een controle.',
   'chart.today': 'nu',
+
+  // one-message setup
+  'import.a.title': 'Snelst: een browserassistent',
+  'import.a.body': 'Met een assistent die je browser kan zien (bijvoorbeeld de Claude-extensie): open je LinkedIn-profiel in een tweede tabblad en geef dit ene bericht. De assistent leest je profiel en vult alle vijf stappen in. Op LinkedIn verandert niets.',
+  'import.a.copy': 'Kopieer het ene bericht',
+  'import.title': 'Of: een chatbot en een pdf',
+  'import.s1': 'Sla je profiel op als pdf (LinkedIn: Bronnen → Opslaan als pdf) en geef die met deze prompt aan een chatbot. Dit vult stap 1 in.',
+  'import.reviewAll': 'Loop elke stap na met Verder.',
+  'import.checks': 'controles',
+  'import.voice': 'stem',
+  'import.goal': 'doel',
+  'import.reach': 'wie je wilt bereiken',
+  'import.n.samples': 'schrijfvoorbeelden ({n})',
+  'import.n.connections': '{n} connecties',
+  'import.n.topics': 'onderwerpen ({n})',
+  'import.ph': 'bijv. { "name": "…", "headline": "…" }',
+  'learn.group.start': 'Begin hier',
+  'learn.watch': 'Kijken',
+  'learn.source': 'De kaarten over netwerken, berichten en koffieafspraken volgen de gids "Linkedin Lockedin" van The Wealth Network, in onze eigen woorden herschreven. Profiel- en schrijfcontroles: zie Profiel → Gegevens.',
 };

@@ -148,3 +148,29 @@ test('prompts: every builder returns text and carries the voice and the facts', 
   for (const p of all) assert.ok(typeof p === 'string' && p.length > 200 && !p.includes('undefined'));
   assert.ok(all[5].includes('ok so I finally fixed it') && all[5].includes('Sam Example'));
 });
+
+test('import: the long block from a browser assistant fills the rest of the setup', async () => {
+  const { parseProfileBlock } = await import('../src/lib/importer.js');
+  const res = parseProfileBlock('Here you go:\n```json\n' + JSON.stringify({
+    name: 'Sam Example', headline: 'Student',
+    checks: { photo: true, banner: 'yes', featured: false, nonsense: true },
+    connections: '722 connections',
+    voice: { samples: ['line one\nline two', '', 'third'], tone: 'Casual', emoji: 'lots', postLang: 'nl' },
+    goal: { target: 1000, date: '2027-12-31' },
+    reach: { roles: ['data analyst', 'product owner'], field: 'e-commerce' },
+    topics: ['a', 'b', 'c', 'd'],
+  }) + '\n```');
+  assert.equal(res.error, undefined);
+  assert.deepEqual(res.extras.ticks, { photo: true, banner: true, featured: false });
+  assert.equal(res.extras.connections, 722);
+  assert.deepEqual(res.extras.voice, { tone: 'casual', postLang: 'nl', samples: ['line one\nline two', 'third'] });
+  assert.deepEqual(res.extras.goal, { target: 1000, date: '2027-12-31' });
+  assert.equal(res.extras.reach.roles, 'data analyst, product owner');
+  assert.equal(res.extras.topics.length, 3);
+});
+
+test('import: a profile-only block has no extras and junk extras are skipped', async () => {
+  const { parseProfileBlock } = await import('../src/lib/importer.js');
+  const res = parseProfileBlock(JSON.stringify({ headline: 'x', voice: 'loud', goal: { date: 'soon' }, connections: -4, topics: 'none' }));
+  assert.deepEqual(res.extras, {});
+});

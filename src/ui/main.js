@@ -168,9 +168,21 @@ const actions = {
     // Only fields the chatbot found are replaced; ticks and anything it left empty stay.
     for (const k of ['name', 'headline', 'about']) if (res.profile[k]) p[k] = res.profile[k];
     for (const k of ['roles', 'education', 'skills']) if (res.profile[k].length) p[k] = res.profile[k];
+    const x = res.extras || {};
+    const s = app.state;
+    if (x.ticks) Object.assign(p.ticks, x.ticks);
+    if (x.voice) {
+      const { samples, ...rest } = x.voice;
+      Object.assign(s.voice, rest);
+      if (samples) s.voice.samples = [0, 1, 2].map((i) => samples[i] || '');
+    }
+    if (x.connections) s.goal.start = x.connections;
+    if (x.goal) Object.assign(s.goal, x.goal);
+    if (x.reach) Object.assign(s.reach, x.reach);
+    if (x.topics) s.topics = [0, 1, 2].map((i) => x.topics[i] || '');
     app.state = normalise(app.state);
     commit();
-    app.ui.importResult = { found: res.found };
+    app.ui.importResult = { found: res.found, full: Object.keys(x).length > 0 };
     app.ui.importText = '';
     toast(t('toast.imported'), undo);
   },

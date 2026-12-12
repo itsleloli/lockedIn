@@ -1,5 +1,83 @@
-// Twelve short lessons for the Learn page and the tool sidebars. English and Dutch.
+// Fourteen short lessons for the Learn page and the tool sidebars. English and Dutch.
 export const lessons = [
+  {
+    id: "why-network",
+    group: "start",
+    title: { en: "Why your network matters", nl: "Waarom je netwerk telt" },
+    summary: {
+      en: "Most chances reach you through a person, so the people who know what you do are worth more than a perfect profile.",
+      nl: "De meeste kansen komen via een persoon, dus de mensen die weten wat jij doet zijn meer waard dan een perfect profiel.",
+    },
+    points: {
+      en: [
+        "Internships, jobs and introductions usually come from someone who thought of you. They can only do that if they know you exist.",
+        "One right person can change a year. You cannot predict who, so you keep meeting people.",
+        "A network needs upkeep: a comment, a thank-you, a short update. That is what the five minutes a day are for.",
+        "Being good with people is a skill you can learn. Shy is a starting point and says nothing about where you end up.",
+        "Skill without contact gets overlooked. Good work has to be seen by someone.",
+        "What you build here stays yours, whatever happens to a job or a study.",
+      ],
+      nl: [
+        "Stages, banen en introducties komen meestal van iemand die aan jou dacht. Dat kan alleen als die persoon weet dat je bestaat.",
+        "Eén juiste persoon kan een jaar veranderen. Je weet vooraf niet wie, dus je blijft mensen ontmoeten.",
+        "Een netwerk vraagt onderhoud: een reactie, een bedankje, een korte update. Daar zijn de vijf minuten per dag voor.",
+        "Goed met mensen omgaan kun je leren. Verlegen zijn is een beginpunt en zegt niets over waar je uitkomt.",
+        "Kunnen zonder contact wordt over het hoofd gezien. Goed werk moet door iemand gezien worden.",
+        "Wat je hier opbouwt blijft van jou, wat er ook met een baan of studie gebeurt.",
+      ],
+    },
+    example: {
+      en: "A classmate you helped with a project mentions your name when her manager asks who is good with data. You get a message a week later.",
+      nl: "Een klasgenoot die je met een project hielp, noemt jouw naam als haar manager vraagt wie goed is met data. Een week later krijg je een bericht.",
+    },
+    mistake: {
+      en: "Only reaching out when you need something, so every message from you is a request.",
+      nl: "Alleen contact zoeken als je iets nodig hebt, zodat elk bericht van jou een verzoek is.",
+    },
+    links: [
+      { label: "How to Network into Higher Social Classes (Analyzing Finance with Nick)", url: "https://www.youtube.com/watch?v=-zulodRQPNI" },
+      { label: "An introvert's guide to networking (Rick Turoczy, TEDxPortland)", url: "https://www.youtube.com/watch?v=Cj98mr_wUA0" },
+      { label: "How to Network Like the Top 1% (Vinh Giang)", url: "https://www.youtube.com/watch?v=EC1ut0gmspk" },
+    ],
+  },
+  {
+    id: "people",
+    group: "start",
+    title: { en: "Being good with people", nl: "Goed met mensen omgaan" },
+    summary: {
+      en: "Every note, comment and coffee chat goes better when the other person feels heard. These habits come from Dale Carnegie's book from 1936 and still hold.",
+      nl: "Elke notitie, reactie en koffieafspraak gaat beter als de ander zich gehoord voelt. Deze gewoontes komen uit het boek van Dale Carnegie uit 1936 en kloppen nog steeds.",
+    },
+    points: {
+      en: [
+        "Do not criticise or complain. It makes people defend themselves. Ask why they did it that way.",
+        "Give appreciation that is specific. 'Your second slide made the numbers clear' lands, 'great talk' does not.",
+        "Be more interested than interesting. Ask about their work and let them talk.",
+        "Use their name, and get it right.",
+        "Talk about what matters to them before you bring up what you want.",
+        "Admit it quickly when you are wrong, and do not try to win an argument in the comments.",
+      ],
+      nl: [
+        "Bekritiseer en klaag niet. Mensen gaan zich dan verdedigen. Vraag waarom ze het zo deden.",
+        "Geef waardering die concreet is. 'Je tweede slide maakte de cijfers duidelijk' komt aan, 'mooie presentatie' niet.",
+        "Wees meer geïnteresseerd dan interessant. Vraag naar hun werk en laat hen praten.",
+        "Gebruik hun naam, en schrijf die goed.",
+        "Praat eerst over wat voor hen telt en pas daarna over wat jij wilt.",
+        "Geef snel toe als je ernaast zit, en probeer geen discussie te winnen in de reacties.",
+      ],
+    },
+    example: {
+      en: "Hi Noor, you said in your talk that you rewrote the onboarding three times. What made the third version work?",
+      nl: "Hoi Noor, je zei in je presentatie dat je de onboarding drie keer hebt herschreven. Waardoor werkte de derde versie wel?",
+    },
+    mistake: {
+      en: "Flattery. A compliment that fits anyone is noticed at once and costs you trust.",
+      nl: "Vleien. Een compliment dat bij iedereen past valt meteen op en kost je vertrouwen.",
+    },
+    links: [
+      { label: "How to Win Friends and Influence People, animated summary (48 min)", url: "https://www.youtube.com/watch?v=rvgS9jTGbp4" },
+    ],
+  },
   {
     id: "headline",
     group: "profile",
