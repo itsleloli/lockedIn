@@ -172,8 +172,9 @@ export function feedbackText(app) {
 const brand = () => raw('<div class="brand">LockedIn</div>');
 
 // A screen: a large title, then content that fills the window. The window itself never scrolls.
-function screen(title, sub, tools, body, cls = '') {
-  return html`<section class="screen"><header class="toolbar"><div class="titles"><h1>${title}</h1>${sub ? html`<span class="sub">${sub}</span>` : ''}</div><div class="tools">${tools || ''}</div></header><div class="content ${cls}">${body}</div></section>`;
+// near: the tools sit right beside the title instead of in the far corner.
+function screen(title, sub, tools, body, cls = '', near = false) {
+  return html`<section class="screen"><header class="toolbar"><div class="titles"><div class="title-row"><h1>${title}</h1>${near ? tools || '' : ''}</div>${sub ? html`<span class="sub">${sub}</span>` : ''}</div><div class="tools">${near ? '' : tools || ''}</div></header><div class="content ${cls}">${body}</div></section>`;
 }
 
 function importBox(app) {
@@ -500,7 +501,7 @@ function planView(app) {
   const earlier = s.posts.filter((p) => p.week < first && (p.draft.trim() || p.status === 'posted')).reverse();
   const post = s.posts.find((p) => p.id === app.ui.postId) || slots[0];
   const tools = seg('ui.planView', app.ui.planView, [['posts', t('plan.posts')], ['comment', t('plan.comment')]]);
-  if (app.ui.planView === 'comment' || !post) return screen(t('plan.title'), t('plan.commentLead'), tools, html`<div class="work">${commentTool(app)}</div>`, 'single');
+  if (app.ui.planView === 'comment' || !post) return screen(t('plan.title'), t('plan.commentLead'), tools, html`<div class="work">${commentTool(app)}</div>`, 'single', true);
   const i = s.posts.indexOf(post);
   const row = (p) => { const st = postStep(p); return html`<button type="button" class="rowbtn tall ${p.id === post.id ? 'on' : ''}" data-act="openPost" data-arg="${p.id}">
     <span class="grow"><span class="small block meta"><span class="muted">${p.week === first ? t('plan.thisWeek') : t('plan.weekOf', { d: pretty(p.week, getLang()) })}</span><span class="status ${st}">${t('step.' + st)}</span></span>
@@ -516,7 +517,7 @@ function planView(app) {
     <div class="pane stack"><h4>${t('plan.draftPane')}</h4><label class="field fill"><span class="label">${t('post.draft')}</span><textarea data-bind="posts.${i}.draft" placeholder="${t('post.draft.ph')}">${post.draft}</textarea></label>
       ${checks(post.draft, 'post', `posts.${i}.draft`)}
       ${postRow(post)}</div>
-  </div>`, 'flush');
+  </div>`, 'flush', true);
 }
 
 // ---------- profile ----------
