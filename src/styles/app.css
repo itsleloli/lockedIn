@@ -113,8 +113,9 @@ a:hover { text-decoration: underline; }
 
 /* rows (lists) */
 .rows { display: flex; flex-direction: column; gap: 2px; }
-.list-title { padding: 16px 12px 4px; }
-.list-pane > .list-title:first-child { padding-top: 4px; }
+/* Group headings in a list: clearly a step above the rows, with a line between groups. */
+.list-title { font-size: 16px; line-height: 20px; font-weight: 600; color: var(--t1); margin-top: 16px; padding: 20px 12px 8px; border-top: 1px solid var(--hair); }
+.list-pane > .list-title:first-child { margin-top: 0; padding-top: 4px; border-top: 0; }
 .rowbtn { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 4px 12px; border-radius: 10px; border: 0; background: none; text-align: left; width: 100%; transition: background-color 150ms var(--ease); }
 .rowbtn:hover { background: var(--raised); }
 .rowbtn.on { background: var(--accent-soft); font-weight: 500; }
