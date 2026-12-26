@@ -24,14 +24,11 @@ export default {
   'setup.rule3': 'It never invents facts about you. A missing number stays a gap for you to fill.',
 
   // import
-  'import.title': 'Import with a chatbot',
-  'import.s1': 'Save your profile as a PDF (LinkedIn: Resources → Save to PDF) and give it to your chatbot with this prompt.',
   'import.s1b': 'On your LinkedIn profile: Resources (or More) → Save to PDF. Using a browser assistant instead? Open your profile and let it read the page.',
   'import.s2': 'Give the PDF and this prompt to your chatbot.',
   'import.s2b': 'Any chatbot that reads files works.',
   'import.copy': 'Copy prompt',
   'import.s3': 'Paste the answer',
-  'import.ph': 'e.g. { "name": "…", "headline": "…" }',
   'import.read': 'Import',
   'import.found': 'Found:', 'import.review': 'Check it below.',
   'import.headline': 'headline', 'import.about': 'About',

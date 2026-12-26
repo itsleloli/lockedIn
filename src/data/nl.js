@@ -24,14 +24,11 @@ export default {
   'setup.rule3': 'Het verzint nooit feiten over jou. Een ontbrekend getal blijft een gat dat jij invult.',
 
   // import
-  'import.title': 'Importeren met een chatbot',
-  'import.s1': 'Sla je profiel op als pdf (LinkedIn: Bronnen → Opslaan als pdf) en geef die met deze prompt aan je chatbot.',
   'import.s1b': 'Op je LinkedIn-profiel: Bronnen (of Meer) → Opslaan als pdf. Gebruik je een browserassistent, open dan je profiel en laat die de pagina lezen.',
   'import.s2': 'Geef de pdf en deze prompt aan je chatbot.',
   'import.s2b': 'Elke chatbot die bestanden kan lezen werkt.',
   'import.copy': 'Prompt kopiëren',
   'import.s3': 'Plak het antwoord',
-  'import.ph': 'bijv. { "name": "…", "headline": "…" }',
   'import.read': 'Importeren',
   'import.found': 'Gevonden:', 'import.review': 'Controleer het hieronder.',
   'import.headline': 'kopregel', 'import.about': 'Info',

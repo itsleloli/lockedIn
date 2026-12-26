@@ -47,7 +47,7 @@ export function ensureSlots(posts, topics, date) {
       week,
       topic: filled.length ? filled[n % filled.length] : '',
       type: POST_TYPES[n % POST_TYPES.length],
-      idea: '', notes: '', draft: '', status: 'idea',
+      idea: '', notes: '', draft: '', status: 'idea', postedOn: '',
     });
   }
   return out.sort((a, b) => a.week.localeCompare(b.week));
